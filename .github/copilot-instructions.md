@@ -9,7 +9,7 @@ TypeAuth is a **type-safe authorization library** for .NET. It lets developers d
 | Project | Target | Role |
 |---|---|---|
 | `TypeAuth.Core` | .NET Standard 2.0 | Core library – actions, context, access tree generation |
-| `TypeAuth.Core.Tests` | .NET 10 | MSTest-based test suite |
+| `TypeAuth.Core.Tests` | .NET 11 | MSTest-based test suite |
 | `TypeAuth.Shared` | .NET Standard 2.0 | Sample/shared Action Tree definitions used by tests |
 
 ### Out-of-scope (do not modify unless explicitly asked)
