@@ -1,0 +1,35 @@
+{
+  "name": "shift-typeauth-js",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeAuth's permission checks for any JavaScript app.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShiftSoftware/TypeAuth.git",
+    "directory": "clients/javascript"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc --noEmit && tsc --noEmit -p test && node --test \"test/unit/*.test.js\""
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

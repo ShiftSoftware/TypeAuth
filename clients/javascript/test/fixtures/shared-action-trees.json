@@ -1,0 +1,252 @@
+{
+  "format": 1,
+  "trees": [
+    {
+      "kind": "tree",
+      "id": "CRMActions",
+      "path": "CRMActions",
+      "name": "CRM Actions",
+      "description": "Actions Related to the CRM Module.",
+      "items": [
+        {
+          "kind": "action",
+          "id": "Customers",
+          "path": "CRMActions.Customers",
+          "name": "Customers",
+          "description": null,
+          "type": "readWriteDelete",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "DiscountVouchers",
+          "path": "CRMActions.DiscountVouchers",
+          "name": "Discount Vouchers",
+          "description": null,
+          "type": "readWriteDelete",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "DiscountValue",
+          "path": "CRMActions.DiscountValue",
+          "name": "Sale Discount",
+          "description": "",
+          "type": "text",
+          "dynamic": false,
+          "decimal": false,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "pick"
+          }
+        },
+        {
+          "kind": "action",
+          "id": "DecimalDiscount",
+          "path": "CRMActions.DecimalDiscount",
+          "name": "Sale Discount (Decimal)",
+          "description": null,
+          "type": "text",
+          "dynamic": false,
+          "decimal": true,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "maxDecimal"
+          }
+        },
+        {
+          "kind": "action",
+          "id": "Tickets",
+          "path": "CRMActions.Tickets",
+          "name": "Tickets",
+          "description": null,
+          "type": "readWrite",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "SocialMediaComments",
+          "path": "CRMActions.SocialMediaComments",
+          "name": "Social Media Comments",
+          "description": null,
+          "type": "read",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "WorkSchedule",
+          "path": "CRMActions.WorkSchedule",
+          "name": "Work Schedule",
+          "description": "One or more time slots allowed for operation. Certain actions are not allowed outside work schedule.",
+          "type": "text",
+          "dynamic": false,
+          "decimal": false,
+          "minimum": null,
+          "maximum": "00:00:00 - 23:59:59",
+          "combine": {
+            "rule": "unionList",
+            "separator": ", "
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tree",
+      "id": "DataLevel",
+      "path": "DataLevel",
+      "name": "Data Level Actions",
+      "description": "Actions Data Level Access.",
+      "items": [
+        {
+          "kind": "action",
+          "id": "Cities",
+          "path": "DataLevel.Cities",
+          "name": "Cities",
+          "description": null,
+          "type": "boolean",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "Countries",
+          "path": "DataLevel.Countries",
+          "name": "Countries",
+          "description": null,
+          "type": "read",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "Companies",
+          "path": "DataLevel.Companies",
+          "name": "Companies",
+          "description": null,
+          "type": "readWrite",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "Departments",
+          "path": "DataLevel.Departments",
+          "name": "Departments",
+          "description": null,
+          "type": "readWriteDelete",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "DiscountByDepartment",
+          "path": "DataLevel.DiscountByDepartment",
+          "name": "Discount",
+          "description": "",
+          "type": "text",
+          "dynamic": true,
+          "decimal": false,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "pick"
+          }
+        },
+        {
+          "kind": "action",
+          "id": "DiscountByDepartmentDecimal",
+          "path": "DataLevel.DiscountByDepartmentDecimal",
+          "name": "Discount (Decimal)",
+          "description": "",
+          "type": "text",
+          "dynamic": true,
+          "decimal": true,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "maxDecimal"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tree",
+      "id": "SystemActions",
+      "path": "SystemActions",
+      "name": "System Actions",
+      "description": "Actions related to the System Module and Admistration.",
+      "items": [
+        {
+          "kind": "tree",
+          "id": "Login",
+          "path": "SystemActions.Login",
+          "name": "Login",
+          "description": "",
+          "items": [
+            {
+              "kind": "action",
+              "id": "MultipleSession",
+              "path": "SystemActions.Login.MultipleSession",
+              "name": "Multiple Login Sessions",
+              "description": "Ability to have multiple sessions. Or Be logged in on multiple browsers/devices at once.",
+              "type": "boolean",
+              "dynamic": false
+            },
+            {
+              "kind": "action",
+              "id": "DestroyOtherSession",
+              "path": "SystemActions.Login.DestroyOtherSession",
+              "name": "Destroy Other Sessions",
+              "description": "Ability to destroy other login sessions. Or Logout from other browsers/devices when trying to login on a new browser/device.",
+              "type": "boolean",
+              "dynamic": false
+            }
+          ]
+        },
+        {
+          "kind": "tree",
+          "id": "UserModule",
+          "path": "SystemActions.UserModule",
+          "name": "Users",
+          "description": "Actions Related to the Users Module",
+          "items": [
+            {
+              "kind": "action",
+              "id": "Users",
+              "path": "SystemActions.UserModule.Users",
+              "name": "User Access",
+              "description": null,
+              "type": "readWriteDelete",
+              "dynamic": false
+            },
+            {
+              "kind": "action",
+              "id": "SetOrResetPassword",
+              "path": "SystemActions.UserModule.SetOrResetPassword",
+              "name": "Set or Reset Passwords",
+              "description": "Ability to Set or Reset Users' Passwords.",
+              "type": "boolean",
+              "dynamic": false
+            },
+            {
+              "kind": "action",
+              "id": "DestroyLoginSessions",
+              "path": "SystemActions.UserModule.DestroyLoginSessions",
+              "name": "Destroy Login Sessions",
+              "description": "Ability to force users to logout from browsers/devices they're arleady logged in.",
+              "type": "boolean",
+              "dynamic": false
+            },
+            {
+              "kind": "action",
+              "id": "Roles",
+              "path": "SystemActions.UserModule.Roles",
+              "name": "Role Access",
+              "description": null,
+              "type": "readWriteDelete",
+              "dynamic": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

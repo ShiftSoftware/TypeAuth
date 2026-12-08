@@ -22,6 +22,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\TypeAuth.AspNetCore\TypeAuth.AspNetCore.csproj" />
 		<ProjectReference Include="..\TypeAuth.Shared\TypeAuth.Shared.csproj" />
+		<ProjectReference Include="..\TypeAuth.ActionTreeExport\TypeAuth.ActionTreeExport.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
