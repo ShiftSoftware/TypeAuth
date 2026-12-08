@@ -1,0 +1,132 @@
+# TypeAuth JS
+
+TypeAuth's permission checks for any JavaScript app: given a user's access trees and the app's action trees, it
+answers the same questions as C#'s `TypeAuthContext` (`canRead`, `canWrite`, `canDelete`, `canAccess`, `accessValue`,
+`covers`), with the same answers. Editing and saving access trees stay in .NET.
+
+It decides what the UI shows. The server still checks every permission: anyone can change code that runs in a browser.
+
+TypeScript, built to ES modules with type declarations (`npm run build` writes `dist/`). No runtime dependencies.
+Not on npm yet.
+
+```js
+import { createTypeAuth } from 'shift-typeauth-js';
+import { actionTrees, CRMActions } from './generated/action-trees.ts';
+
+const typeAuth = createTypeAuth(user.accessTrees, actionTrees);
+
+if (typeAuth.canWrite(CRMActions.Customers)) showSaveButton();
+```
+
+## Action trees
+
+Action trees are C# classes, so JavaScript gets them from `TypeAuth.ActionTreeExport`, a console tool in this repository.
+It reads the C# source with Roslyn, the way `TypeAuthContext` reads the classes by reflection, and writes two files:
+
+- `action-trees.json`: every tree and action, with its path, name, description, type and, for text actions, minimum,
+  maximum and combine rule.
+- `action-trees.ts`: the same document as `actionTrees`, and each root tree as a named export, so that code writes
+  `canRead(CRMActions.Customers)` and TypeScript refuses `canWrite` on a read-only action.
+
+```sh
+dotnet run --project TypeAuth.ActionTreeExport -- --source path/to/MyApp.Shared --out src/generated
+```
+
+| Option | Does |
+|---|---|
+| `--source` | A `.cs` file, or a folder read with its subfolders (`bin` and `obj` are skipped). Repeat it for several. |
+| `--out` | The folder the two files are written to. |
+| `--tree` | A root tree by full or simple class name, in the order given. Without it: every class marked `[ActionTree]` that is not nested in another one. |
+| `--name` | The file name without extension. Default `action-trees`. |
+
+Run it in the app's build so the files follow the C#. It stops with an error rather than write something it can't read
+exactly: an action field must be initialized with `new` and one of TypeAuth's action classes, and its minimum, maximum
+and `TextCombine` must be constants (or a static field or property set to a `TextCombine`). A name or description that
+is not a constant is exported as null, with a warning.
+
+## Access trees
+
+`createTypeAuth(accessTrees, actionTrees, options)` takes the user's access trees as the JSON strings of the token's
+`ShiftSoftware/TypeAuth/Claims/AccessTree` claims (exported as `ACCESS_TREE_CLAIM`), one string or a list. Login JS's
+`user().accessTrees` is that list. Several trees are read the way C# reads them: an access granted by any tree is
+granted, and text values are combined by the action's rule.
+
+`actionTrees` is the exported document, or a list of its trees to check against some of them only.
+
+## Checks
+
+| Call | C# |
+|---|---|
+| `canRead(action, id?, ...selfId)` | `CanRead`: read, read-write and read-write-delete actions. |
+| `canWrite(action, id?, ...selfId)` | `CanWrite`: read-write and read-write-delete actions. |
+| `canDelete(action, id?, ...selfId)` | `CanDelete`: read-write-delete actions. |
+| `canAccess(action, id?, ...selfId)` | `CanAccess`: boolean actions. |
+| `can(action, access, id?, ...selfId)` | `Can`, with `access` one of `r`, `w`, `d`, `m`. |
+| `accessValue(action, id?, ...selfId)` | `AccessValue`: a string for a text action, a number for a decimal action. |
+| `covers(action, value, id?, ...selfId)` | `Covers`: whether the user's value covers `value` under the action's rule. |
+
+A call that C# would not compile (`canWrite` on a read action, `accessValue` on a read-write action) throws a
+`TypeError`; with the generated module TypeScript refuses it first.
+
+## Dynamic actions
+
+For a dynamic action, `id` is the row and `selfId` the ids that the tree's "Self" row stands for (usually the user's
+own). As in C#, `canRead(action)` without an id checks the "Unassigned" row. `GetAccessibleItems` and its friends are
+not here yet.
+
+## Text and decimal actions
+
+`MaxDecimal` and `UnionList` work as in C#, decimals included: values are compared as `System.Decimal`, not as
+JavaScript numbers. `TextCombine.Pick(winner)` and `TextCombine.List(separator, covers)` take a C# function that can't
+be exported. A check that needs it, when two values must be combined or `covers` must compare, throws a
+`TypeAuthError` unless the app gives the JavaScript equivalent, by action path:
+
+```js
+createTypeAuth(user.accessTrees, actionTrees, {
+  rules: {
+    'CRMActions.DiscountValue': { winner: (a, b) => String(Math.max(Number(a), Number(b))) },
+    'Files.Paths': { covers: (held, entry) => held === entry || entry.startsWith(`${held}/`) }
+  }
+});
+```
+
+An app that gives a rule keeps it in step with the C# function itself.
+
+## Source
+
+| File | Does |
+|---|---|
+| `src/index.ts` | `createTypeAuth`: the checks. |
+| `src/action-bank.ts` | Reads the access trees against the action trees into grants per action, as `ActionBankPopulator` does, and finds an action's grants for a row. |
+| `src/access-tree.ts` | Reads an access tree as Newtonsoft.Json and `AccessTreeNode` do: numbers as written, access names, odd values. |
+| `src/text-combine.ts` | `TextCombine`: combining values and what a value covers. |
+| `src/decimal.ts` | `System.Decimal` parsing, formatting and comparing. |
+| `src/types.ts` | The public types. |
+
+## Tests
+
+`npm test` type-checks the sources and `test/types.ts`, then runs the unit tests. Node 22.18 or later runs the `.ts`
+sources directly.
+
+The answers come from C#. `TypeAuthJsTests` in `TypeAuth.Core.Tests` writes `test/fixtures/checks.json`: every access
+tree in the C# tests' string literals, edge cases of how Newtonsoft reads values, and pairs and sets of them, each with
+what `TypeAuthContext` answers for every action, row, access and value asked about. `test/unit/fixtures.test.js` asks
+TypeAuth JS the same and fails on any difference. A change to TypeAuth's rules changes that file when the C# tests run,
+and the JavaScript tests fail until TypeAuth JS follows. Do not edit the file by hand, and do not translate C# changes
+line by line: make the JavaScript give the new answers.
+
+The same C# tests export `TypeAuth.Shared`'s trees to `test/fixtures/shared-action-trees.json` and `.ts`, and check the
+exported JSON, read back, against the trees `TypeAuthContext` builds, as they do for the test projects' own trees.
+
+## Limits
+
+- An access tree is read with `JSON.parse`, which is stricter than Newtonsoft: comments, single quotes or trailing
+  commas fail here and pass in C#.
+- Newtonsoft turns a string that looks like an ISO date and time into a `DateTime`, so a text value such as
+  `"2026-01-01T00:00:00"` reads as `01/01/2026 00:00:00` in C#. TypeAuth JS keeps the string.
+- Engines without `JSON.parse` source text access (older browsers) lose how a number was written there: `-0.0` and
+  numbers past `1e16` may read differently.
+
+## License
+
+Apache-2.0, as the rest of TypeAuth. See `LICENSE` and `NOTICE` at the repository root.
