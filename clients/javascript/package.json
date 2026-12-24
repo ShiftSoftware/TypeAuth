@@ -1,7 +1,6 @@
 {
-  "name": "shift-typeauth-js",
+  "name": "@shift-software/typeauth-js",
   "version": "0.1.0",
-  "private": true,
   "description": "TypeAuth's permission checks for any JavaScript app.",
   "license": "Apache-2.0",
   "repository": {
@@ -9,9 +8,22 @@
     "url": "git+https://github.com/ShiftSoftware/TypeAuth.git",
     "directory": "clients/javascript"
   },
+  "homepage": "https://github.com/ShiftSoftware/TypeAuth/tree/master/clients/javascript#readme",
+  "bugs": {
+    "url": "https://github.com/ShiftSoftware/TypeAuth/issues"
+  },
+  "keywords": [
+    "typeauth",
+    "authorization",
+    "permissions",
+    "access-control",
+    "shiftidentity"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "jsdelivr": "./dist/index.js",
+  "unpkg": "./dist/index.js",
   "sideEffects": false,
   "exports": {
     ".": {
@@ -20,14 +32,19 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
     "build": "tsc",
-    "test": "tsc --noEmit && tsc --noEmit -p test && node --test \"test/unit/*.test.js\""
+    "test": "tsc --noEmit && tsc --noEmit -p test && node --test \"test/unit/*.test.js\"",
+    "purge": "node automation/purge-cdn.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

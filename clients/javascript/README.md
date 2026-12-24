@@ -6,16 +6,31 @@ answers the same questions as C#'s `TypeAuthContext` (`canRead`, `canWrite`, `ca
 
 It decides what the UI shows. The server still checks every permission: anyone can change code that runs in a browser.
 
-TypeScript, built to ES modules with type declarations (`npm run build` writes `dist/`). No runtime dependencies.
-Not on npm yet.
+TypeScript, built to ES modules with type declarations (`npm run build` writes `dist/`). No runtime dependencies. It
+ships on npm as `@shift-software/typeauth-js`, and jsDelivr serves it from there.
+
+```sh
+npm install @shift-software/typeauth-js
+```
 
 ```js
-import { createTypeAuth } from 'shift-typeauth-js';
+import { createTypeAuth } from '@shift-software/typeauth-js';
 import { actionTrees, CRMActions } from './generated/action-trees.ts';
 
 const typeAuth = createTypeAuth(user.accessTrees, actionTrees);
 
 if (typeAuth.canWrite(CRMActions.Customers)) showSaveButton();
+```
+
+Without a bundler, import it from jsDelivr and read the exported JSON. `@latest` always serves the newest release:
+
+```html
+<script type="module">
+  import { createTypeAuth } from 'https://cdn.jsdelivr.net/npm/@shift-software/typeauth-js@latest/dist/index.js';
+
+  const actionTrees = await (await fetch('/action-trees.json')).json();
+  const typeAuth = createTypeAuth(user.accessTrees, actionTrees);
+</script>
 ```
 
 ## Action trees
@@ -52,7 +67,7 @@ is not a constant is exported as null, with a warning.
 
 `createTypeAuth(accessTrees, actionTrees, options)` takes the user's access trees as the JSON strings of the token's
 `ShiftSoftware/TypeAuth/Claims/AccessTree` claims (exported as `ACCESS_TREE_CLAIM`), one string or a list. Login JS's
-`user().accessTrees` is that list. Several trees are read the way C# reads them: an access granted by any tree is
+`getUser().accessTrees` is that list. Several trees are read the way C# reads them: an access granted by any tree is
 granted, and text values are combined by the action's rule.
 
 `actionTrees` is the exported document, or a list of its trees to check against some of them only.
@@ -122,6 +137,22 @@ line by line: make the JavaScript give the new answers.
 The same C# tests export `TypeAuth.Shared`'s trees to `test/fixtures/shared-action-trees.json` and `.ts`, and check the
 exported JSON, read back, against the trees `TypeAuthContext` builds, as they do for the test projects' own trees.
 
+## Release
+
+`azure-pipelines.yml` publishes to npm when a tag `typeauth-js-release-<version>` is pushed, and never on pull requests.
+
+1. Raise `version` in `package.json` and `src/index.ts` (a unit test checks they match), merge to `master`.
+2. Tag that commit `typeauth-js-release-<version>` (for example `typeauth-js-release-0.1.0`) and push the tag.
+3. The pipeline checks the tag matches the version, runs the C# tests and stops if they change the committed fixtures,
+   runs `npm test`, builds, and publishes with the `NPM` service connection. npm stages the publish: nothing is
+   released yet.
+4. On npmjs.com, a maintainer of `@shift-software/typeauth-js` approves the staged release. Only then is the version
+   installable.
+5. Run `npm run purge` so jsDelivr drops its cached `@latest` files. The pipeline also purges, but that runs before
+   the approval.
+
+jsDelivr needs no setup: every npm version is at `https://cdn.jsdelivr.net/npm/@shift-software/typeauth-js@<version>/`.
+
 ## Limits
 
 - An access tree is read with `JSON.parse`, which is stricter than Newtonsoft: comments, single quotes or trailing
@@ -133,4 +164,4 @@ exported JSON, read back, against the trees `TypeAuthContext` builds, as they do
 
 ## License
 
-Apache-2.0, as the rest of TypeAuth. See `LICENSE` and `NOTICE` at the repository root.
+Copyright 2026 Shift Software Company for General Trading and Information Technology Ltd. Licensed under the [Apache License, Version 2.0](LICENSE).
