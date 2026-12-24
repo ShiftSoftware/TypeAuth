@@ -111,6 +111,60 @@ public class TypeAuthJsTests
     }
 
     [TestMethod]
+    public void ExportKeepsTheCodeTheSymbolsKeep()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cs");
+
+        File.WriteAllText(file, """
+            using ShiftSoftware.TypeAuth.Core;
+            using ShiftSoftware.TypeAuth.Core.Actions;
+
+            [ActionTree("Conditional", "")]
+            public class ConditionalActions
+            {
+                public readonly static ReadAction Always = new("Always");
+            #if SAMPLE
+                public readonly static ReadAction Sample = new("Sample");
+            #elif OTHER
+                public readonly static ReadAction Other = new("Other");
+            #else
+                public readonly static ReadAction Neither = new("Neither");
+            #endif
+            }
+            """);
+
+        try
+        {
+            string Actions(ExportedActionTrees export) => string.Join(", ", export.Trees.Single().Items.Select(x => x.Id));
+
+            var withoutSymbols = ActionTreeExporter.Export(new[] { file });
+            var name = Path.GetFileName(file);
+
+            Assert.AreEqual("Always, Neither", Actions(withoutSymbols));
+            Assert.AreEqual(0, withoutSymbols.Errors.Count);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"ConditionalActions: line 9 is left out of {name}, as #if SAMPLE is false. Pass --define with the symbols the app is built with.",
+                $"ConditionalActions: line 11 is left out of {name}, as #elif OTHER is false. Pass --define with the symbols the app is built with.",
+            }, withoutSymbols.Warnings);
+
+            foreach (var (symbols, actions) in new[] { ("SAMPLE", "Always, Sample"), ("OTHER", "Always, Other"), ("UNUSED", "Always, Neither") })
+            {
+                var export = ActionTreeExporter.Export(new[] { file }, symbols: new[] { symbols });
+
+                Assert.AreEqual(actions, Actions(export));
+                Assert.AreEqual(0, export.Errors.Count + export.Warnings.Count);
+            }
+
+            Assert.AreEqual(1, ActionTreeExporter.Export(new[] { file }, symbols: new[] { "not a symbol" }).Errors.Count);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
     public void WriteTheAnswersTypeAuthJsMustGive()
     {
         var cases = Cases().Select(x => WriteCase(x.Set, x.Name, x.Trees)).ToList();

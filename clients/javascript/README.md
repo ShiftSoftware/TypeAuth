@@ -37,7 +37,11 @@ dotnet run --project TypeAuth.ActionTreeExport -- --source path/to/MyApp.Shared 
 | `--source` | A `.cs` file, or a folder read with its subfolders (`bin` and `obj` are skipped). Repeat it for several. |
 | `--out` | The folder the two files are written to. |
 | `--tree` | A root tree by full or simple class name, in the order given. Without it: every class marked `[ActionTree]` that is not nested in another one. |
+| `--define` | The symbols the app is built with (its `DefineConstants`), which decide what `#if` keeps. Repeat it, or separate them with `;` or a comma. |
 | `--name` | The file name without extension. Default `action-trees`. |
+
+Without `--define` no symbol is defined, as in a compiler given none, and code that an `#if` leaves out of a tree is
+reported as a warning. In a build, pass `--define "$(DefineConstants)"`.
 
 Run it in the app's build so the files follow the C#. It stops with an error rather than write something it can't read
 exactly: an action field must be initialized with `new` and one of TypeAuth's action classes, and its minimum, maximum

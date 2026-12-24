@@ -38,9 +38,11 @@ public static class ActionTreeExporter
     /// <param name="sourceFiles">The C# files that declare the action trees, and whatever their initializers use.</param>
     /// <param name="treeNames">The root trees, in order, by full or simple class name. Without it, every class marked
     /// [ActionTree] that is not nested in another one, in file and declaration order.</param>
-    public static ExportedActionTrees Export(IEnumerable<string> sourceFiles, IReadOnlyList<string>? treeNames = null)
+    /// <param name="symbols">The symbols the app is built with (its DefineConstants), which decide what #if keeps.
+    /// Without any, code that an #if leaves out of a tree is a warning.</param>
+    public static ExportedActionTrees Export(IEnumerable<string> sourceFiles, IReadOnlyList<string>? treeNames = null, IEnumerable<string>? symbols = null)
     {
-        var parseOptions = new CSharpParseOptions(LanguageVersion.Preview);
+        var parseOptions = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: symbols);
 
         var syntaxTrees = sourceFiles
             .OrderBy(x => x, StringComparer.Ordinal)
@@ -63,7 +65,11 @@ public static class ActionTreeExporter
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-        return new Reader(compilation).Read(treeNames);
+        var export = new Reader(compilation).Read(treeNames);
+
+        export.Errors.AddRange(parseOptions.Errors.Select(x => x.GetMessage(CultureInfo.InvariantCulture)));
+
+        return export;
     }
 
     private sealed class Reader
@@ -113,6 +119,7 @@ public static class ActionTreeExporter
                     export.Errors.Add($"{root.ToDisplayString()}: a root tree can't be called actionTrees, the name the TypeScript module exports the document as.");
 
                 export.Trees.Add(ReadTree(root, null));
+                WarnOfCodeLeftOut(root);
             }
 
             foreach (var group in export.Trees.GroupBy(x => x.Id).Where(x => x.Count() > 1))
@@ -314,6 +321,36 @@ public static class ActionTreeExporter
 
             return null;
         }
+
+        private void WarnOfCodeLeftOut(INamedTypeSymbol root)
+        {
+            var conditions = root.DeclaringSyntaxReferences
+                .SelectMany(x => x.GetSyntax().DescendantTrivia())
+                .Select(x => x.GetStructure())
+                .OfType<IfDirectiveTriviaSyntax>()
+                .Where(x => x.IsActive && !x.SyntaxTree.Options.PreprocessorSymbolNames.Any());
+
+            foreach (var condition in conditions)
+            {
+                var branches = condition.GetRelatedDirectives();
+
+                for (var i = 0; i < branches.Count - 1 && branches[i] is ConditionalDirectiveTriviaSyntax { BranchTaken: false } branch; i++)
+                {
+                    var first = LineOf(branch) + 1;
+                    var last = LineOf(branches[i + 1]) - 1;
+
+                    if (first > last)
+                        continue;
+
+                    var lines = first == last ? $"line {first} is" : $"lines {first} to {last} are";
+                    var directive = $"{(branch is IfDirectiveTriviaSyntax ? "#if" : "#elif")} {branch.Condition}";
+
+                    export.Warnings.Add($"{root.MetadataName}: {lines} left out of {Path.GetFileName(branch.SyntaxTree.FilePath)}, as {directive} is false. Pass --define with the symbols the app is built with.");
+                }
+            }
+        }
+
+        private static int LineOf(SyntaxNode node) => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
         private ExportedAction? Error(string message)
         {
