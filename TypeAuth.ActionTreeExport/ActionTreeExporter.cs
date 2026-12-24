@@ -176,6 +176,9 @@ public static class ActionTreeExporter
             var model = compilation.GetSemanticModel(declarator.SyntaxTree);
             var value = Unwrap(model.GetOperation(declarator.Initializer.Value));
 
+            if (value is IInvocationOperation { TargetMethod.IsStatic: true } call)
+                value = ReturnedBy(call.TargetMethod) ?? value;
+
             // A field that holds null is no action to TypeAuthContext either.
             if (value.ConstantValue is { HasValue: true, Value: null })
                 return null;
@@ -210,6 +213,32 @@ public static class ActionTreeExporter
                 export.Errors.Add($"{path}: the TextCombine can't be read. Pass TextCombine.Pick, List, UnionList or MaxDecimal, or a static field or property set to one.");
 
             return action;
+        }
+
+        private IOperation? ReturnedBy(IMethodSymbol method)
+        {
+            if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax)
+                return null;
+
+            var operations = compilation.GetSemanticModel(syntax.SyntaxTree).GetOperation(syntax)?.Descendants().ToList() ?? new();
+            var returns = operations.OfType<IReturnOperation>().ToList();
+
+            if (returns.Count != 1 || returns[0].ReturnedValue == null)
+                return null;
+
+            var value = Unwrap(returns[0].ReturnedValue);
+
+            if (value is not ILocalReferenceOperation returned)
+                return value;
+
+            // Expand only names rows for the access editor. Any other use could change the action.
+            var onlyExpanded = operations.OfType<ILocalReferenceOperation>()
+                .Where(x => x != returned && SymbolEqualityComparer.Default.Equals(x.Local, returned.Local))
+                .All(x => x.Parent is IInvocationOperation { TargetMethod.Name: "Expand" } call && call.Instance == x);
+
+            var declared = operations.OfType<IVariableDeclaratorOperation>().FirstOrDefault(x => SymbolEqualityComparer.Default.Equals(x.Symbol, returned.Local));
+
+            return onlyExpanded && declared?.GetVariableInitializer() is { } initializer ? Unwrap(initializer.Value) : null;
         }
 
         private void Assign(ExportedAction action, string? parameter, IOperation value)

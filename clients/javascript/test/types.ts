@@ -10,6 +10,10 @@ const discount: number | null = typeAuth.accessValue(CRMActions.DecimalDiscount)
 const schedule: string | null = typeAuth.accessValue(CRMActions.WorkSchedule);
 const covered: boolean = typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 10, '1');
 
+const listed: (number | null)[] | null = typeAuth.getReadableItems(DataLevel.Departments, '1').convertIds(Number);
+
+// @ts-expect-error
+typeAuth.getReadableItems(CRMActions.Customers);
 // @ts-expect-error
 typeAuth.canWrite(CRMActions.SocialMediaComments);
 // @ts-expect-error
@@ -23,4 +27,4 @@ typeAuth.accessValue(CRMActions.Customers);
 // @ts-expect-error
 typeAuth.can(CRMActions.Customers, 'x');
 
-export { read, write, login, discount, schedule, covered, notText };
+export { read, write, login, discount, schedule, covered, listed, notText };

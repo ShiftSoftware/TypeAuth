@@ -31,6 +31,7 @@ function rulesOf(actions) {
   return rules;
 }
 
+const LISTED = { r: ['getReadableItems', 'read'], w: ['getWritableItems', 'write'], d: ['getDeletableItems', 'delete'], m: [null, 'maximum'] };
 const TYPED = { r: ['canRead', ['read', 'readWrite', 'readWriteDelete']], w: ['canWrite', ['readWrite', 'readWriteDelete']], d: ['canDelete', ['readWriteDelete']], m: ['canAccess', ['boolean']] };
 
 function outcome(run) {
@@ -39,6 +40,17 @@ function outcome(run) {
   } catch (error) {
     return { throws: error };
   }
+}
+
+function compareItems(failures, where, expected, actual) {
+  if (actual.throws) {
+    failures.push(`${where}: C# gives ${JSON.stringify(expected)}, JS throws ${actual.throws.message}`);
+    return;
+  }
+  const { wildCard, accessibleIds } = actual.value;
+  const given = wildCard && accessibleIds.length === 0 ? '*' : JSON.stringify([...accessibleIds].sort());
+  const want = expected === '*' ? expected : JSON.stringify([...expected].sort());
+  if (given !== want) failures.push(`${where}: C# gives ${want}, JS gives ${given}`);
 }
 
 function compare(failures, where, expected, actual, decimal) {
@@ -90,6 +102,17 @@ test('every case gives the answer C# gives', () => {
       } else if (kind === 'value') {
         checks++;
         compare(failures, where, expected, outcome(() => typeAuth.accessValue(action, ...row)), action.decimal);
+      } else if (kind === 'items') {
+        checks++;
+        compareItems(failures, `${where} w or m`, expected.wm, outcome(() => typeAuth.getAccessibleItems(action, (access) => access === 'w' || access === 'm', ...selfId)));
+        for (const access of ['r', 'w', 'd', 'm']) {
+          checks++;
+          const [method, property] = LISTED[access];
+          const listed = outcome(() => typeAuth.getAccessibleItemsByAccess(action, ...selfId));
+          compareItems(failures, `${where} ${property}`, expected[access], listed.throws ? listed : { value: listed.value[property] });
+          compareItems(failures, `${where} ${access}`, expected[access], outcome(() => typeAuth.getAccessibleItems(action, (given) => given === access, ...selfId)));
+          if (method && TYPED[access][1].includes(action.type)) compareItems(failures, `${where} ${method}`, expected[access], outcome(() => typeAuth[method](action, ...selfId)));
+        }
       } else {
         for (const [candidate, answer] of expected) {
           checks++;

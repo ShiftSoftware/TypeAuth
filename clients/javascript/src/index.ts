@@ -1,5 +1,6 @@
 import { ACCESS, parseAccessTree } from './access-tree.ts';
-import { ActionBank, EMPTY_OR_NULL_KEY } from './action-bank.ts';
+import { accessibleItems, accessibleItemsByAccess } from './accessible-items.ts';
+import { ActionBank, EMPTY_OR_NULL_KEY, type BankItem } from './action-bank.ts';
 import { parseDecimal, formatDecimal } from './decimal.ts';
 import { combiner, TypeAuthError } from './text-combine.ts';
 import type { Access, Action, ActionTree, ActionTreeDocument, Options, TextAction, TextRule, TypeAuth } from './types.ts';
@@ -7,7 +8,7 @@ import type { Access, Action, ActionTree, ActionTreeDocument, Options, TextActio
 export type * from './types.ts';
 export { TypeAuthError };
 
-export const version = '0.1.0';
+export const version = '0.2.0';
 
 export const ACCESS_TREE_CLAIM = 'ShiftSoftware/TypeAuth/Claims/AccessTree';
 
@@ -41,6 +42,12 @@ export function createTypeAuth(
     return action;
   };
 
+  const itemsOf = (action: Action, types: readonly string[] | null, selfId: readonly unknown[]): readonly BankItem[] => {
+    if (!isAction(action) || !action.dynamic || (types && !types.includes(action.type))) throw new TypeError(`TypeAuth: ${describe(action)} has no items to list this way.`);
+    checkSelfIds(selfId);
+    return bank.itemsOf(action);
+  };
+
   return {
     can: (action, access, ...args) => {
       if (!Object.hasOwn(ACCESS, access)) throw new TypeError(`TypeAuth: ${String(access)} is not an access; use r, w, d or m.`);
@@ -58,15 +65,37 @@ export function createTypeAuth(
       const text = textAction(action);
       const given = typeof value === 'number' ? String(value) : value;
       return combiner(text, rules.get(text.path)).within(textValue(text, args), given);
-    }
+    },
+    getReadableItems: (action, ...selfId) => accessibleItems(itemsOf(action, READABLE, selfId), (access) => access === 'r', selfId),
+    getWritableItems: (action, ...selfId) => accessibleItems(itemsOf(action, WRITABLE, selfId), (access) => access === 'w', selfId),
+    getDeletableItems: (action, ...selfId) => accessibleItems(itemsOf(action, ['readWriteDelete'], selfId), (access) => access === 'd', selfId),
+    getAccessibleItems: (action, predicate, ...selfId) => {
+      if (typeof predicate !== 'function') throw new TypeError('TypeAuth: getAccessibleItems takes a function that picks the accesses.');
+      return accessibleItems(itemsOf(action, null, selfId), predicate, selfId);
+    },
+    getAccessibleItemsByAccess: (action, ...selfId) => accessibleItemsByAccess(itemsOf(action, null, selfId), selfId),
+    findActionTreeNode: (path) => findNode(trees, path)
   };
 }
 
 function rowOf(args: readonly unknown[]): [string | null | undefined, string[]] {
   const [id, ...selfId] = args;
   if (id !== undefined && id !== null && typeof id !== 'string') throw new TypeError('TypeAuth: a row id is a string.');
+  checkSelfIds(selfId);
+  return [id as string | null | undefined, selfId];
+}
+
+function checkSelfIds(selfId: readonly unknown[]): asserts selfId is string[] {
   if (selfId.some((x) => typeof x !== 'string')) throw new TypeError('TypeAuth: self ids are strings.');
-  return [id as string | null | undefined, selfId as string[]];
+}
+
+function findNode(items: readonly (ActionTree | Action)[], path: string): ActionTree | Action | null {
+  for (const item of items) {
+    if (item.path === path) return item;
+    const found = item.kind === 'tree' ? findNode(item.items, path) : null;
+    if (found) return found;
+  }
+  return null;
 }
 
 function treesOf(actionTrees: ActionTreeDocument | readonly ActionTree[]): readonly ActionTree[] {

@@ -1,14 +1,40 @@
 <Project Sdk="Microsoft.NET.Sdk">
+	<Import Project="..\..\ShiftTemplates\ShiftFrameworkGlobalSettings.props" Condition="Exists('..\..\ShiftTemplates\ShiftFrameworkGlobalSettings.props')" />
+
+	<!--The Azure Pipeline clones ShiftTemplates into a directory called 's' by default-->
+	<Import Project="..\..\s\ShiftFrameworkGlobalSettings.props" Condition="Exists('..\..\s\ShiftFrameworkGlobalSettings.props')" />
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<IsPackable>false</IsPackable>
 		<AssemblyName>ShiftSoftware.TypeAuth.ActionTreeExport</AssemblyName>
 		<RootNamespace>ShiftSoftware.TypeAuth.ActionTreeExport</RootNamespace>
+		<RollForward>Major</RollForward>
+		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 	</PropertyGroup>
+
+	<PropertyGroup>
+		<PackageId>ShiftSoftware.TypeAuth.ActionTreeExport</PackageId>
+		<Authors>aza.asim,Shift Software</Authors>
+		<Product>TypeAuth Action Tree Export</Product>
+		<Description>Writes a project's TypeAuth action trees as JSON and TypeScript for TypeAuth JS, on every build.</Description>
+		<Version>$(TypeAuthVersion)</Version>
+		<PackageProjectUrl>https://github.com/ShiftSoftware/TypeAuth</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/ShiftSoftware/TypeAuth</RepositoryUrl>
+		<PackageIcon>icon.png</PackageIcon>
+		<DevelopmentDependency>true</DevelopmentDependency>
+		<IncludeBuildOutput>false</IncludeBuildOutput>
+		<SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+		<NoWarn>$(NoWarn);NU5128</NoWarn>
+		<TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackTool</TargetsForTfmSpecificContentInPackage>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="..\TypeAuth.Core\Images\icon.png" Pack="true" PackagePath="\" Visible="false" />
+		<None Include="ShiftSoftware.TypeAuth.ActionTreeExport.targets" Pack="true" PackagePath="build\" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
@@ -17,5 +43,11 @@
 	<ItemGroup>
 		<ProjectReference Include="..\TypeAuth.Core\TypeAuth.Core.csproj" />
 	</ItemGroup>
+
+	<Target Name="PackTool">
+		<ItemGroup>
+			<TfmSpecificPackageFile Include="$(OutputPath)*.dll;$(OutputPath)*.json" PackagePath="tools\$(TargetFramework)" />
+		</ItemGroup>
+	</Target>
 
 </Project>

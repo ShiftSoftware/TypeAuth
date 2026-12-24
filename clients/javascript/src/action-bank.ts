@@ -9,7 +9,7 @@ interface Grant {
   readonly value: string | null;
 }
 
-interface BankItem extends Grant {
+export interface BankItem extends Grant {
   readonly action: Action;
   readonly rows: readonly (Grant & { readonly id: string })[];
 }
@@ -53,10 +53,14 @@ export class ActionBank {
     this.#items.set(action.path, items);
   }
 
+  itemsOf(action: Action): readonly BankItem[] {
+    return this.#items.get(action.path) ?? [];
+  }
+
   locate(action: Action, id: string | null, selfId: readonly string[]): Grant[] {
     const found: Grant[] = [];
 
-    for (const item of this.#items.get(action.path) ?? []) {
+    for (const item of this.itemsOf(action)) {
       if (!(id !== null && item.action.dynamic && item.accesses.length === 0)) found.push(item);
       if (!action.dynamic) continue;
 

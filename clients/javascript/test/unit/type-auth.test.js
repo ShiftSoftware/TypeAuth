@@ -37,6 +37,46 @@ test('dynamic actions check a row, the self row and the unassigned row', () => {
   assert.equal(typeAuth.canAccess(DataLevel.Cities, '3'), false);
 });
 
+test('lists the rows of a dynamic action', () => {
+  const tree = JSON.stringify({ DataLevel: { Departments: { 7: ['r', 'w'], [SELF]: ['r'], _shift_software_type_auth_core_empty_or_null: ['r'] }, Companies: ['r'] } });
+  const typeAuth = createTypeAuth(tree, actionTrees);
+  const readable = typeAuth.getReadableItems(DataLevel.Departments, '9');
+
+  assert.equal(readable.wildCard, false);
+  assert.deepEqual(readable.accessibleIds, ['9', '7', '_shift_software_type_auth_core_empty_or_null']);
+  assert.equal(readable.hasAccessTo('7'), true);
+  assert.equal(readable.hasAccessTo('8'), false);
+  assert.deepEqual(readable.convertIds(Number), [9, 7, null]);
+  assert.equal(readable.hasAccessTo(Number, 8, null), true);
+  assert.equal(readable.hasAccessTo(Number, 8), false);
+  assert.throws(() => readable.hasAccessTo(Number), TypeError);
+
+  assert.deepEqual(typeAuth.getWritableItems(DataLevel.Departments, '9').accessibleIds, ['7']);
+  assert.deepEqual(typeAuth.getDeletableItems(DataLevel.Departments).accessibleIds, []);
+
+  const companies = typeAuth.getAccessibleItemsByAccess(DataLevel.Companies);
+  assert.equal(companies.read.wildCard, true);
+  assert.equal(companies.read.convertIds(Number), null);
+  assert.equal(companies.read.hasAccessTo(Number, 1), true);
+  assert.equal(companies.for('w'), companies.write);
+  assert.equal(companies.write.wildCard, false);
+  assert.throws(() => companies.for('x'), TypeError);
+
+  assert.throws(() => typeAuth.getReadableItems(CRMActions.Customers), TypeError);
+  assert.throws(() => typeAuth.getReadableItems(DataLevel.Departments, 9), TypeError);
+  assert.throws(() => typeAuth.getAccessibleItems(DataLevel.Departments, 'r'), TypeError);
+});
+
+test('finds a tree or an action by its path', () => {
+  const typeAuth = createTypeAuth('{}', actionTrees);
+
+  assert.equal(typeAuth.findActionTreeNode('CRMActions.Customers'), CRMActions.Customers);
+  assert.equal(typeAuth.findActionTreeNode('SystemActions.Login').kind, 'tree');
+  assert.equal(typeAuth.findActionTreeNode('SystemActions'), actionTrees.trees.find((tree) => tree.id === 'SystemActions'));
+  assert.equal(typeAuth.findActionTreeNode('CRMActions.customers'), null);
+  assert.equal(typeAuth.findActionTreeNode(''), null);
+});
+
 test('text and decimal values, and what they cover', () => {
   const typeAuth = createTypeAuth(
     ['{"CRMActions":{"DecimalDiscount":"15.50","WorkSchedule":"08:00 - 12:00"}}', '{"CRMActions":{"DecimalDiscount":9,"WorkSchedule":"13:00 - 17:00"}}'],
