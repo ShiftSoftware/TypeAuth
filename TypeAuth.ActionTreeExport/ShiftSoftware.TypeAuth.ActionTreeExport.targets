@@ -1,0 +1,31 @@
+<Project>
+
+	<PropertyGroup>
+		<TypeAuthExportName Condition="'$(TypeAuthExportName)' == ''">action-trees</TypeAuthExportName>
+		<TypeAuthExportTool Condition="'$(TypeAuthExportTool)' == ''">$(MSBuildThisFileDirectory)..\tools\net11.0\ShiftSoftware.TypeAuth.ActionTreeExport.dll</TypeAuthExportTool>
+	</PropertyGroup>
+
+	<Target Name="WriteTypeAuthExportArguments" Condition="'$(TypeAuthExportFolder)' != ''">
+		<PropertyGroup>
+			<_TypeAuthExportFolder>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(TypeAuthExportFolder)'))</_TypeAuthExportFolder>
+			<_TypeAuthExportFile>$([MSBuild]::NormalizePath('$(_TypeAuthExportFolder)', '$(TypeAuthExportName)'))</_TypeAuthExportFile>
+			<_TypeAuthExportArguments>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'TypeAuthExport.rsp'))</_TypeAuthExportArguments>
+		</PropertyGroup>
+		<ItemGroup>
+			<_TypeAuthExportTree Include="$(TypeAuthExportTrees)" />
+			<_TypeAuthExportSymbol Include="$(DefineConstants)" />
+			<_TypeAuthExportArgument Include="--out $(_TypeAuthExportFolder)" />
+			<_TypeAuthExportArgument Include="--name $(TypeAuthExportName)" />
+			<_TypeAuthExportArgument Include="@(_TypeAuthExportTree->'--tree %(Identity)')" />
+			<_TypeAuthExportArgument Include="@(_TypeAuthExportSymbol->'--define %(Identity)')" />
+			<_TypeAuthExportArgument Include="@(Compile->'--source %(FullPath)')" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(_TypeAuthExportArguments)" Lines="@(_TypeAuthExportArgument)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+	</Target>
+
+	<Target Name="ExportTypeAuthActionTrees" AfterTargets="Build" DependsOnTargets="WriteTypeAuthExportArguments" Condition="'$(TypeAuthExportFolder)' != ''"
+		Inputs="@(Compile);$(_TypeAuthExportArguments);$(TypeAuthExportTool)" Outputs="$(_TypeAuthExportFile).json;$(_TypeAuthExportFile).ts">
+		<Exec Command="dotnet &quot;$(TypeAuthExportTool)&quot; &quot;@$(_TypeAuthExportArguments)&quot;" />
+	</Target>
+
+</Project>

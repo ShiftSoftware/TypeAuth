@@ -52,6 +52,23 @@ export interface Options {
   readonly rules?: Readonly<Record<string, TextRule>>;
 }
 
+export interface AccessibleItems {
+  readonly wildCard: boolean;
+  readonly accessibleIds: readonly string[];
+  hasAccessTo(id: string): boolean;
+  hasAccessTo<Key>(converter: (id: string) => Key, ...keys: (Key | null)[]): boolean;
+  convertIds<Key>(converter: (id: string) => Key): (Key | null)[] | null;
+}
+
+export interface AccessibleItemsByAccess {
+  readonly read: AccessibleItems;
+  readonly write: AccessibleItems;
+  readonly delete: AccessibleItems;
+  readonly maximum: AccessibleItems;
+  for(access: Access): AccessibleItems;
+}
+
+type Dynamic = { readonly dynamic: true };
 type Readable = Action & { readonly type: 'read' | 'readWrite' | 'readWriteDelete' };
 type Writable = Action & { readonly type: 'readWrite' | 'readWriteDelete' };
 type Deletable = Action & { readonly type: 'readWriteDelete' };
@@ -68,4 +85,10 @@ export interface TypeAuth {
   accessValue(action: TextAction & { readonly decimal: false }, id?: string | null, ...selfId: string[]): string | null;
   accessValue(action: TextAction, id?: string | null, ...selfId: string[]): string | number | null;
   covers(action: TextAction, value: string | number | null, id?: string | null, ...selfId: string[]): boolean;
+  getReadableItems(action: Readable & Dynamic, ...selfId: string[]): AccessibleItems;
+  getWritableItems(action: Writable & Dynamic, ...selfId: string[]): AccessibleItems;
+  getDeletableItems(action: Deletable & Dynamic, ...selfId: string[]): AccessibleItems;
+  getAccessibleItems(action: Action & Dynamic, predicate: (access: Access) => boolean, ...selfId: string[]): AccessibleItems;
+  getAccessibleItemsByAccess(action: Action & Dynamic, ...selfId: string[]): AccessibleItemsByAccess;
+  findActionTreeNode(path: string): ActionTree | Action | null;
 }

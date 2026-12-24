@@ -4,6 +4,7 @@ const string Usage = """
     Writes the action trees declared in C# source as JSON and as a TypeScript module, for TypeAuth JS.
 
     Usage: TypeAuth.ActionTreeExport --source <file or folder> [--source ...] --out <folder> [--tree <class>]... [--define <symbols>]... [--name <file name>]
+           TypeAuth.ActionTreeExport @<file with one option and its value on each line>
 
       --source  A .cs file, or a folder read with its subfolders (bin and obj are skipped).
       --out     Where <name>.json and <name>.ts are written.
@@ -20,6 +21,9 @@ var trees = new List<string>();
 var symbols = new List<string>();
 string? outDirectory = null;
 var name = "action-trees";
+
+if (args.Length == 1 && args[0].StartsWith('@'))
+    args = File.ReadAllLines(args[0][1..]).SelectMany(line => line.Split(' ', 2)).ToArray();
 
 for (var i = 0; i < args.Length; i++)
 {

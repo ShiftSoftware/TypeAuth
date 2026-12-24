@@ -56,12 +56,36 @@ dotnet run --project TypeAuth.ActionTreeExport -- --source path/to/MyApp.Shared 
 | `--name` | The file name without extension. Default `action-trees`. |
 
 Without `--define` no symbol is defined, as in a compiler given none, and code that an `#if` leaves out of a tree is
-reported as a warning. In a build, pass `--define "$(DefineConstants)"`.
+reported as a warning.
 
-Run it in the app's build so the files follow the C#. It stops with an error rather than write something it can't read
-exactly: an action field must be initialized with `new` and one of TypeAuth's action classes, and its minimum, maximum
-and `TextCombine` must be constants (or a static field or property set to a `TextCombine`). A name or description that
-is not a constant is exported as null, with a warning.
+It stops with an error rather than write something it can't read exactly: an action field must be initialized with
+`new` and one of TypeAuth's action classes, or with a static method that returns one, and its minimum, maximum and
+`TextCombine` must be constants (or a static field or property set to a `TextCombine`). A name or description that is
+not a constant is exported as null, with a warning.
+
+### On every build
+
+The NuGet package `ShiftSoftware.TypeAuth.ActionTreeExport` runs the tool each time the project that holds the action
+trees is built, with that project's files and symbols, so the exported files always follow the C#. It needs the .NET 11
+runtime where the build runs, whatever the project targets.
+
+```xml
+<PropertyGroup>
+  <TypeAuthExportFolder>../my-app/src/generated</TypeAuthExportFolder>
+</PropertyGroup>
+
+<ItemGroup>
+  <PackageReference Include="ShiftSoftware.TypeAuth.ActionTreeExport" Version="..." PrivateAssets="all" />
+</ItemGroup>
+```
+
+| Property | Does |
+|---|---|
+| `TypeAuthExportFolder` | The folder the two files are written to, from the project's folder. Without it nothing is exported. |
+| `TypeAuthExportName` | The file name without extension. Default `action-trees`. |
+| `TypeAuthExportTrees` | The root trees to export, separated by `;`. Default: every one. |
+
+A build where no C# file or setting changed skips the export. A tree that can't be read fails the build.
 
 ## Access trees
 
@@ -90,8 +114,29 @@ A call that C# would not compile (`canWrite` on a read action, `accessValue` on 
 ## Dynamic actions
 
 For a dynamic action, `id` is the row and `selfId` the ids that the tree's "Self" row stands for (usually the user's
-own). As in C#, `canRead(action)` without an id checks the "Unassigned" row. `GetAccessibleItems` and its friends are
-not here yet.
+own). As in C#, `canRead(action)` without an id checks the "Unassigned" row.
+
+To know which rows the user can reach, for a filter or a list, ask for the items:
+
+| Call | C# |
+|---|---|
+| `getReadableItems(action, ...selfId)` | `GetReadableItems`; also `getWritableItems` and `getDeletableItems`. |
+| `getAccessibleItems(action, predicate, ...selfId)` | `GetAccessibleItems`; `predicate` gets `r`, `w`, `d` or `m`. |
+| `getAccessibleItemsByAccess(action, ...selfId)` | `GetAccessibleItemsByAccess`: `read`, `write`, `delete`, `maximum`, or `for(access)`. |
+
+```js
+const items = typeAuth.getReadableItems(DataLevel.Departments, user.departmentId);
+
+items.wildCard;               // true: every row
+items.accessibleIds;          // otherwise these
+items.hasAccessTo('7');       // this row?
+items.convertIds(Number);     // null for every row; the "Unassigned" row becomes null
+```
+
+Rows that are whole numbers come first in `accessibleIds`, whatever their order in the access tree, because JavaScript
+orders an object's keys so.
+
+`findActionTreeNode(path)` finds a tree or an action by its path (`'CRMActions.Customers'`), or gives null.
 
 ## Text and decimal actions
 
@@ -117,6 +162,7 @@ An app that gives a rule keeps it in step with the C# function itself.
 |---|---|
 | `src/index.ts` | `createTypeAuth`: the checks. |
 | `src/action-bank.ts` | Reads the access trees against the action trees into grants per action, as `ActionBankPopulator` does, and finds an action's grants for a row. |
+| `src/accessible-items.ts` | The rows a user can reach under a dynamic action. |
 | `src/access-tree.ts` | Reads an access tree as Newtonsoft.Json and `AccessTreeNode` do: numbers as written, access names, odd values. |
 | `src/text-combine.ts` | `TextCombine`: combining values and what a value covers. |
 | `src/decimal.ts` | `System.Decimal` parsing, formatting and comparing. |
@@ -129,7 +175,7 @@ sources directly.
 
 The answers come from C#. `TypeAuthJsTests` in `TypeAuth.Core.Tests` writes `test/fixtures/checks.json`: every access
 tree in the C# tests' string literals, edge cases of how Newtonsoft reads values, and pairs and sets of them, each with
-what `TypeAuthContext` answers for every action, row, access and value asked about. `test/unit/fixtures.test.js` asks
+what `TypeAuthContext` answers for every action, row, access and value asked about, and the rows it lists. `test/unit/fixtures.test.js` asks
 TypeAuth JS the same and fails on any difference. A change to TypeAuth's rules changes that file when the C# tests run,
 and the JavaScript tests fail until TypeAuth JS follows. Do not edit the file by hand, and do not translate C# changes
 line by line: make the JavaScript give the new answers.

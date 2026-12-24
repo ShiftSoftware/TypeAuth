@@ -8,6 +8,7 @@ using ShiftSoftware.TypeAuth.Core.Actions;
 using ShiftSoftware.TypeAuth.Shared.ActionTrees;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -158,6 +159,132 @@ public class TypeAuthJsTests
     }
 
     [TestMethod]
+    public void ExportReadsAnActionAMethodReturns()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cs");
+
+        File.WriteAllText(file, """
+            using ShiftSoftware.TypeAuth.Core;
+            using ShiftSoftware.TypeAuth.Core.Actions;
+
+            [ActionTree("Made", "")]
+            public class MadeActions
+            {
+                public readonly static ReadAction Direct = MakeDirect();
+                public readonly static DynamicReadAction Expanded = MakeExpanded();
+                public readonly static ReadAction Renamed = MakeRenamed();
+                public readonly static ReadAction Either = MakeEither(true);
+
+                private static ReadAction MakeDirect() => new("Direct action");
+
+                private static DynamicReadAction MakeExpanded()
+                {
+                    var action = new DynamicReadAction("Expanded action");
+                    action.Expand(new List<KeyValuePair<string, string>> { new("0", "Zero") });
+                    return action;
+                }
+
+                private static ReadAction MakeRenamed()
+                {
+                    var action = new ReadAction("Before");
+                    action.Name = "After";
+                    return action;
+                }
+
+                private static ReadAction MakeEither(bool first)
+                {
+                    if (first)
+                        return new("First");
+                    return new("Second");
+                }
+            }
+            """);
+
+        try
+        {
+            var export = ActionTreeExporter.Export(new[] { file });
+
+            CollectionAssert.AreEqual(new[] { "Direct action", "Expanded action" }, export.Trees.Single().Items.Select(x => x.Name).ToList());
+            CollectionAssert.AreEqual(new[]
+            {
+                "MadeActions.Renamed: initialize the field with new ...Action(...) so that it can be read.",
+                "MadeActions.Either: initialize the field with new ...Action(...) so that it can be read.",
+            }, export.Errors);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public void ABuildExportsTheTreesOfTheProject()
+    {
+        var folder = Directory.CreateTempSubdirectory("TypeAuth export ").FullName;
+        var project = Path.Combine(folder, "Trees", "Trees.csproj");
+        var exported = Path.Combine(folder, "app", "generated", "action-trees.json");
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+
+            File.WriteAllText(project, $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                    <PropertyGroup>
+                        <TargetFramework>net11.0</TargetFramework>
+                        <DefineConstants>$(DefineConstants);SAMPLE</DefineConstants>
+                        <TypeAuthExportFolder>../app/generated</TypeAuthExportFolder>
+                        <TypeAuthExportTool>{typeof(ActionTreeExporter).Assembly.Location}</TypeAuthExportTool>
+                    </PropertyGroup>
+                    <ItemGroup>
+                        <Reference Include="{typeof(ActionBase).Assembly.Location}" />
+                    </ItemGroup>
+                    <Import Project="{Path.Combine(Root, "TypeAuth.ActionTreeExport", "ShiftSoftware.TypeAuth.ActionTreeExport.targets")}" />
+                </Project>
+                """);
+
+            string Source(string action) => $$"""
+                using ShiftSoftware.TypeAuth.Core;
+                using ShiftSoftware.TypeAuth.Core.Actions;
+
+                [ActionTree("Built", "")]
+                public class BuiltActions
+                {
+                #if SAMPLE
+                    public readonly static ReadAction Sample = {{action}};
+                #endif
+                }
+                """;
+
+            File.WriteAllText(Path.Combine(folder, "Trees", "Trees.cs"), Source("new(\"First\")"));
+            var (exitCode, output) = Build(project);
+
+            Assert.AreEqual(0, exitCode, output);
+            StringAssert.Contains(File.ReadAllText(exported), "\"path\": \"BuiltActions.Sample\"");
+            Assert.IsTrue(File.Exists(Path.ChangeExtension(exported, ".ts")));
+
+            File.WriteAllText(Path.Combine(folder, "Trees", "Trees.cs"), Source("System.Environment.Is64BitProcess ? new(\"A\") : new(\"B\")"));
+            (exitCode, output) = Build(project);
+
+            Assert.AreNotEqual(0, exitCode, output);
+            StringAssert.Contains(output, "BuiltActions.Sample: initialize the field with new");
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    private static (int ExitCode, string Output) Build(string project)
+    {
+        using var process = Process.Start(new ProcessStartInfo("dotnet", new[] { "build", project, "--nologo", "--disable-build-servers" }) { RedirectStandardOutput = true })!;
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+
+        return (process.ExitCode, output);
+    }
+
+    [TestMethod]
     public void WriteTheAnswersTypeAuthJsMustGive()
     {
         var cases = Cases().Select(x => WriteCase(x.Set, x.Name, x.Trees)).ToList();
@@ -279,6 +406,12 @@ public class TypeAuthJsTests
                 checks.Add(new object?[] { "can", action.Path, id, selfId, granted });
             }
 
+            if (action is DynamicAction dynamicAction)
+            {
+                foreach (var selfId in selfListed ? new[] { Array.Empty<string>(), new[] { "other", "self" } } : new[] { Array.Empty<string>() })
+                    checks.Add(new object?[] { "items", action.Path, null, selfId, Items(context, dynamicAction, selfId) });
+            }
+
             if (action is not ITextAccessProperties text)
                 continue;
 
@@ -292,6 +425,18 @@ public class TypeAuthJsTests
         }
 
         return JsonSerializer.Serialize(new { name, actionTrees = set.Name, accessTrees = trees, checks }, JsonOptions);
+    }
+
+    private static Dictionary<string, object> Items(TypeAuthContext context, DynamicAction action, string[] selfId)
+    {
+        static object Listed(AccessibleItemsResult items) => items.WildCard ? "*" : items.AccessibleIds;
+
+        var byAccess = context.GetAccessibleItemsByAccess(action, selfId);
+
+        var items = new[] { Access.Read, Access.Write, Access.Delete, Access.Maximum }.ToDictionary(AccessLetter, access => Listed(byAccess.For(access)));
+        items["wm"] = Listed(context.GetAccessibleItems(action, x => x is Access.Write or Access.Maximum, selfId));
+
+        return items;
     }
 
     private static object? Answer(Func<object?> check)
