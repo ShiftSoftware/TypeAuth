@@ -1,4 +1,3 @@
-// C#'s TextCombine: how a text action's values from several trees, or several rows, become one, and what a value covers.
 import { compareDecimals, formatDecimal, parseDecimal } from './decimal.ts';
 import type { TextAction, TextRule } from './types.ts';
 

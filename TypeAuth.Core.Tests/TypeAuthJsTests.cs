@@ -18,12 +18,6 @@ using System.Text.Json;
 
 namespace ShiftSoftware.TypeAuth.Tests;
 
-/// <summary>
-/// TypeAuth JS (clients/javascript) answers TypeAuthContext's checks in JavaScript. These tests export the action trees
-/// it reads and check that nothing is lost on the way, then write the answers TypeAuthContext gives for every access
-/// tree the tests here use, for the JavaScript tests to compare with. A rule changed here changes those answers, and the
-/// JavaScript tests fail until TypeAuth JS follows.
-/// </summary>
 [TestClass]
 public class TypeAuthJsTests
 {
@@ -41,7 +35,6 @@ public class TypeAuthJsTests
     private const string Self = TypeAuthContext.SelfReferenceKey;
     private const string EmptyOrNull = TypeAuthContext.EmptyOrNullKey;
 
-    // How Newtonsoft reads values, the access names it accepts, and access trees TypeAuthContext refuses.
     private static readonly string[] SharedEdgeCases =
     {
         "",
@@ -207,7 +200,6 @@ public class TypeAuthJsTests
         foreach (var single in singles)
             yield return (single.Set, single.Name, new[] { single.Tree });
 
-        // Several trees: each next to the one after it, and all of a set's trees together.
         foreach (var set in Sets)
         {
             var valid = singles.Where(x => x.Set == set && Builds(set, x.Tree)).ToList();
@@ -222,7 +214,6 @@ public class TypeAuthJsTests
         yield return (Sets[0], "CRMAgent + Affiliates", new[] { AccessTreeFiles.CRMAgent, AccessTreeFiles.Affiliates });
         yield return (Sets[0], "SalesAdmin + SuperAdmin", new[] { AccessTreeFiles.SalesAdmin, AccessTreeFiles.SuperAdmin });
 
-        // TextCombineTests' values of every rule, from one tree each, as values and as rows.
         var rules = Sets[2];
         var values = new Dictionary<string, string[]>
         {
@@ -279,7 +270,6 @@ public class TypeAuthJsTests
                 }
             }
 
-            // One check per action and row: the accesses it is granted, its value, and the answer for each value asked about.
             foreach (var (id, selfId) in Calls())
             {
                 var granted = string.Concat(new[] { Access.Read, Access.Write, Access.Delete, Access.Maximum }
@@ -332,7 +322,6 @@ public class TypeAuthJsTests
         _ => throw new InvalidOperationException(action.Path),
     };
 
-    // The values a covers check is asked about: none, the bounds, what the trees hold, and around them.
     private static IEnumerable<string?> Candidates(List<JToken?> trees, ActionBase action, ITextAccessProperties text)
     {
         var held = trees.SelectMany(tree => ValuesAt(Locate(tree, action.Path!), action is DynamicAction)).ToList();
@@ -418,7 +407,6 @@ public class TypeAuthJsTests
         }
     }
 
-    // Every JSON object or array in a string literal of this project's tests, but this file's.
     private static IEnumerable<(string File, string Json)> HarvestAccessTrees()
     {
         var folder = Path.Combine(Root, "TypeAuth.Core.Tests");
@@ -491,7 +479,6 @@ public class TypeAuthJsTests
         return export;
     }
 
-    // Reads the exported JSON back and compares it, node by node, with the action tree TypeAuthContext builds.
     private static void AssertNoLoss(TreeSet set, string json)
     {
         using var document = JsonDocument.Parse(json);

@@ -1,4 +1,3 @@
-// Compiled by `npm test` only: the checks a generated module allows, and the ones TypeScript must refuse.
 import { createTypeAuth } from '../src/index.ts';
 import { actionTrees, CRMActions, DataLevel, SystemActions } from './fixtures/shared-action-trees.ts';
 
@@ -11,17 +10,17 @@ const discount: number | null = typeAuth.accessValue(CRMActions.DecimalDiscount)
 const schedule: string | null = typeAuth.accessValue(CRMActions.WorkSchedule);
 const covered: boolean = typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 10, '1');
 
-// @ts-expect-error A read action can't be written.
+// @ts-expect-error
 typeAuth.canWrite(CRMActions.SocialMediaComments);
-// @ts-expect-error Only a read-write-delete action can be deleted.
+// @ts-expect-error
 typeAuth.canDelete(CRMActions.Tickets);
-// @ts-expect-error A boolean action is checked with canAccess.
+// @ts-expect-error
 typeAuth.canRead(SystemActions.Login.MultipleSession);
-// @ts-expect-error A decimal action's value is a number.
+// @ts-expect-error
 const notText: string | null = typeAuth.accessValue(CRMActions.DecimalDiscount);
-// @ts-expect-error Only text actions have a value.
+// @ts-expect-error
 typeAuth.accessValue(CRMActions.Customers);
-// @ts-expect-error Accesses are r, w, d and m.
+// @ts-expect-error
 typeAuth.can(CRMActions.Customers, 'x');
 
 export { read, write, login, discount, schedule, covered, notText };

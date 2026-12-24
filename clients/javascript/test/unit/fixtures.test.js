@@ -5,7 +5,6 @@ import { createTypeAuth } from '../../src/index.ts';
 
 const fixtures = JSON.parse(readFileSync(new URL('../fixtures/checks.json', import.meta.url), 'utf8'));
 
-// Every Pick in these trees is C#'s MaxInt (int.Parse, then the greater), and every List is its PathCovers.
 const maxInt = (first, second) => String(Math.max(parseInt32(first), parseInt32(second)));
 const pathCovers = (held, entry) => held === entry || entry.startsWith(`${held.replace(/\/+$/, '')}/`);
 

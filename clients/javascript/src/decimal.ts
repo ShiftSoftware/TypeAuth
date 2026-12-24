@@ -1,6 +1,3 @@
-// System.Decimal as TypeAuth uses it: decimal.Parse(text, CultureInfo.InvariantCulture) and ToString with the same
-// culture. A JavaScript number can't hold 28 digits or keep "15.50" apart from "15.5", so the value is kept as digits.
-
 export interface Decimal {
   readonly negative: boolean;
   readonly coefficient: bigint;

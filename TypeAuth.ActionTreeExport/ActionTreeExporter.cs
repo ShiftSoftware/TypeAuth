@@ -8,10 +8,6 @@ using ShiftSoftware.TypeAuth.Core.Actions;
 
 namespace ShiftSoftware.TypeAuth.ActionTreeExport;
 
-/// <summary>
-/// Reads action tree classes from C# source with Roslyn, the way TypeAuthContext builds them by reflection: a tree's
-/// path is its class name, nested public classes come first and then its public static action fields.
-/// </summary>
 public static class ActionTreeExporter
 {
     private const string ActionsNamespace = "ShiftSoftware.TypeAuth.Core.Actions.";
@@ -35,11 +31,6 @@ public static class ActionTreeExporter
     // An SDK project's implicit usings live in obj/, which is not read.
     private const string ImplicitUsings = "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;";
 
-    /// <param name="sourceFiles">The C# files that declare the action trees, and whatever their initializers use.</param>
-    /// <param name="treeNames">The root trees, in order, by full or simple class name. Without it, every class marked
-    /// [ActionTree] that is not nested in another one, in file and declaration order.</param>
-    /// <param name="symbols">The symbols the app is built with (its DefineConstants), which decide what #if keeps.
-    /// Without any, code that an #if leaves out of a tree is a warning.</param>
     public static ExportedActionTrees Export(IEnumerable<string> sourceFiles, IReadOnlyList<string>? treeNames = null, IEnumerable<string>? symbols = null)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: symbols);

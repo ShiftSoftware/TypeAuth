@@ -1,4 +1,3 @@
-// C#'s ActionBankPopulator and TypeAuthContextHelper.LocateActionInBank: every grant of every access tree, by action.
 import { child, readNode, type Cursor } from './access-tree.ts';
 import type { Action, ActionTree } from './types.ts';
 

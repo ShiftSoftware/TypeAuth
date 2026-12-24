@@ -9,16 +9,11 @@ export { TypeAuthError };
 
 export const version = '0.1.0';
 
-/** The claim that carries a user's access trees in a ShiftIdentity token. */
 export const ACCESS_TREE_CLAIM = 'ShiftSoftware/TypeAuth/Claims/AccessTree';
 
 const READABLE = ['read', 'readWrite', 'readWriteDelete'];
 const WRITABLE = ['readWrite', 'readWriteDelete'];
 
-/**
- * Like C#'s `new TypeAuthContext(accessTrees, actionTrees)`: one access tree or several (the user's claims, as JSON
- * strings), and the action trees the app checks, as TypeAuth.ActionTreeExport writes them.
- */
 export function createTypeAuth(
   accessTrees: string | readonly string[],
   actionTrees: ActionTreeDocument | readonly ActionTree[],

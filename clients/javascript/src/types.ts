@@ -1,6 +1,5 @@
 export type ActionType = 'read' | 'readWrite' | 'readWriteDelete' | 'boolean' | 'text';
 
-/** `r` read, `w` write, `d` delete, `m` maximum: the values of TypeAuth's `Access`. */
 export type Access = 'r' | 'w' | 'd' | 'm';
 
 export type CombineRule =
@@ -40,22 +39,16 @@ export interface ActionTree {
   readonly items: readonly (ActionTree | Action)[];
 }
 
-/** What TypeAuth.ActionTreeExport writes, as JSON and as the `actionTrees` export of its TypeScript module. */
 export interface ActionTreeDocument {
   readonly format: 1;
   readonly trees: readonly ActionTree[];
 }
 
-/**
- * The JavaScript equivalent of a text action's C# function: `winner` for `TextCombine.Pick(winner)`, `covers` for
- * `TextCombine.List(separator, covers)`. Both get non-null values.
- */
 export type TextRule =
   | { readonly winner: (first: string, second: string) => string | null }
   | { readonly covers: (held: string, entry: string) => boolean };
 
 export interface Options {
-  /** By action path. Needed only where a check has to call the C# function: see the README. */
   readonly rules?: Readonly<Record<string, TextRule>>;
 }
 
@@ -65,10 +58,6 @@ type Deletable = Action & { readonly type: 'readWriteDelete' };
 type Switch = Action & { readonly type: 'boolean' };
 type DecimalAction = TextAction & { readonly decimal: true };
 
-/**
- * The checks of C#'s `TypeAuthContext`. `id` and `selfId` are for dynamic actions: the row, and the ids that the
- * tree's "Self" row stands for. The server enforces every permission; these only decide what the UI shows.
- */
 export interface TypeAuth {
   can(action: Action, access: Access, id?: string | null, ...selfId: string[]): boolean;
   canRead(action: Readable, id?: string | null, ...selfId: string[]): boolean;

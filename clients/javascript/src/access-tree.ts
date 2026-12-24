@@ -1,8 +1,5 @@
-// Reads an access tree the way TypeAuth's C# does: Newtonsoft.Json's DeserializeObject, then AccessTreeNode.
-
 export type Json = null | boolean | string | JsonNumber | Json[] | { [key: string]: Json };
 
-/** A number as written in the JSON, since Newtonsoft keeps integers exact and formats doubles its own way. */
 export class JsonNumber {
   readonly source: string;
   constructor(source: string) {
@@ -10,10 +7,8 @@ export class JsonNumber {
   }
 }
 
-/** A root that is a JSON primitive: C# gets a non-null object that is no JToken. */
 export const OPAQUE: unique symbol = Symbol('opaque');
 
-/** `undefined` is C#'s null: no tree, or no such key. */
 export type Cursor = Json | undefined | typeof OPAQUE;
 
 export interface AccessNode {
@@ -36,8 +31,6 @@ export function parseAccessTree(text: string): Cursor {
   return typeof root === 'object' && !(root instanceof JsonNumber) ? root : OPAQUE;
 }
 
-// Engines without JSON.parse source text access lose how a number was written. Integers and plain decimals still
-// come out the same; only -0.0 and exponents differ.
 const sourceOf = (value: number): string => (Number.isInteger(value) && Math.abs(value) < 1e16 ? value.toFixed(0) : String(value));
 
 export function readNode(cursor: Cursor): AccessNode {
