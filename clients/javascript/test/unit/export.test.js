@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createTypeAuth } from '../../src/index.ts';
+import { createTypeAuth as create } from '../../src/index.ts';
 import * as shared from '../fixtures/shared-action-trees.ts';
+
+const createTypeAuth = (accessTrees, trees, options) => create(accessTrees, trees, { unitTest: true, ...options });
 
 const json = JSON.parse(readFileSync(new URL('../fixtures/shared-action-trees.json', import.meta.url), 'utf8'));
 

@@ -31,9 +31,16 @@ export function accessibleItemsByAccess(items: readonly BankItem[], selfId: read
   };
 }
 
+// Number('aB3') is NaN, and [NaN].includes(NaN) is true: an id that can't be read must not match a key that can't be read.
+function converted<Key>(id: string, converter: (id: string) => Key): Key {
+  const key = converter(id);
+  if (key === undefined || key === null || Number.isNaN(key)) throw new TypeError(`TypeAuth: the converter can't read the row id ${JSON.stringify(id)}.`);
+  return key;
+}
+
 function result(wildCard: boolean, accessibleIds: readonly string[]): AccessibleItems {
   const convertIds = <Key>(converter: (id: string) => Key): (Key | null)[] | null =>
-    wildCard ? null : accessibleIds.map((id) => (id === EMPTY_OR_NULL_KEY ? null : converter(id)));
+    wildCard ? null : accessibleIds.map((id) => (id === EMPTY_OR_NULL_KEY ? null : converted(id, converter)));
 
   return {
     wildCard,

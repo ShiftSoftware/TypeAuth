@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<TypeAuthExportName Condition="'$(TypeAuthExportName)' == ''">action-trees</TypeAuthExportName>
-		<TypeAuthExportTool Condition="'$(TypeAuthExportTool)' == ''">$(MSBuildThisFileDirectory)..\tools\net11.0\ShiftSoftware.TypeAuth.ActionTreeExport.dll</TypeAuthExportTool>
+		<TypeAuthExportTool Condition="'$(TypeAuthExportTool)' == ''">$(MSBuildThisFileDirectory)../tools/net11.0/ShiftSoftware.TypeAuth.ActionTreeExport.dll</TypeAuthExportTool>
 	</PropertyGroup>
 
 	<Target Name="WriteTypeAuthExportArguments" Condition="'$(TypeAuthExportFolder)' != ''">

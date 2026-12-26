@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createTypeAuth } from '../../src/index.ts';
+import { createTypeAuth as create } from '../../src/index.ts';
+
+const createTypeAuth = (accessTrees, trees, options) => create(accessTrees, trees, { unitTest: true, ...options });
 
 const fixtures = JSON.parse(readFileSync(new URL('../fixtures/checks.json', import.meta.url), 'utf8'));
 

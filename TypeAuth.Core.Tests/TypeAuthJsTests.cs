@@ -31,7 +31,20 @@ public class TypeAuthJsTests
         new("rules", new[] { "TypeAuth.Core.Tests/TextCombineTests.cs" }, new[] { typeof(TextCombineTests.Rules) }),
         new("app", new[] { "TypeAuth.Core.Tests/DelegatedAdministrationTests.cs" }, new[] { typeof(DelegatedAdministrationTests.App) }),
         new("mixed", new[] { "TypeAuth.Core.Tests/ActionTreeHelperTests.cs" }, new[] { typeof(ActionTreeHelperTests).GetNestedType("MixedMembersTree", BindingFlags.NonPublic)! }),
+        new("limits", new[] { "TypeAuth.Core.Tests/TypeAuthJsTests.cs" }, new[] { typeof(LimitActions) }),
     };
+
+    [ActionTree("Limits", "")]
+    public class LimitActions
+    {
+        public readonly static DecimalAction NoLimits = new("No limits");
+        public readonly static DecimalAction NoMaximum = new("No maximum", null, 1);
+        public readonly static DecimalAction NoMinimum = new("No minimum", maximumAccess: 50.5m);
+        public readonly static DecimalAction DefaultLimits = new("Default limits", null, default, default(decimal?));
+        public readonly static DecimalAction ZeroMinimum = new("Zero minimum", null, default(decimal), 100);
+        public readonly static DynamicDecimalAction RowNoLimits = new("Row no limits");
+        public readonly static DynamicDecimalAction RowNoMaximum = new("Row no maximum", null, 1);
+    }
 
     private const string Self = TypeAuthContext.SelfReferenceKey;
     private const string EmptyOrNull = TypeAuthContext.EmptyOrNullKey;
@@ -321,6 +334,15 @@ public class TypeAuthJsTests
             singles.Add((Sets[0], "edge case", json));
 
         singles.Add((Sets[4], "mixed members", """{"MixedMembersTree":["r","w","d","m"]}"""));
+
+        foreach (var json in new[]
+        {
+            "{}",
+            """{"LimitActions":["r","w","d","m"]}""",
+            """{"LimitActions":{"NoLimits":"15.5","NoMaximum":"0.5","NoMinimum":"60","DefaultLimits":7,"RowNoLimits":{"1":"3","2":["m"]},"RowNoMaximum":{"1":"3","2":["m"]}}}""",
+            """{"LimitActions":{"NoLimits":["m"],"NoMaximum":["m"],"NoMinimum":["r"],"RowNoLimits":["m"],"RowNoMaximum":"9"}}""",
+        })
+            singles.Add((Sets[5], "limits left out", json));
 
         singles = singles.GroupBy(x => (x.Set.Name, x.Tree)).Select(x => x.First()).ToList();
 

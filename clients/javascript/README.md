@@ -1,6 +1,6 @@
 # TypeAuth JS
 
-TypeAuth's permission checks for any JavaScript app: given a user's access trees and the app's action trees, it
+TypeAuth's permission checks for JavaScript client apps (browser and React Native): given a user's access trees and the app's action trees, it
 answers the same questions as C#'s `TypeAuthContext` (`canRead`, `canWrite`, `canDelete`, `canAccess`, `accessValue`,
 `covers`), with the same answers. Editing and saving access trees stay in .NET.
 
@@ -22,7 +22,10 @@ const typeAuth = createTypeAuth(user.accessTrees, actionTrees);
 if (typeAuth.canWrite(CRMActions.Customers)) showSaveButton();
 ```
 
-Without a bundler, import it from jsDelivr and read the exported JSON. `@latest` always serves the newest release:
+Create it again when the user or the token changes: it keeps the access trees it was given.
+
+Without a bundler, import it from jsDelivr and read the exported JSON. `@latest` always serves the newest release, so an
+app in production names the version it was tested with:
 
 ```html
 <script type="module">
@@ -94,27 +97,72 @@ A build where no C# file or setting changed skips the export. A tree that can't 
 `getUser().accessTrees` is that list. Several trees are read the way C# reads them: an access granted by any tree is
 granted, and text values are combined by the action's rule.
 
-`actionTrees` is the exported document, or a list of its trees to check against some of them only.
+No access trees (`null`, `undefined` or an empty list) grant nothing.
+
+`actionTrees` is the exported document, or a list of its trees to check against some of them only:
+
+```js
+createTypeAuth(user.accessTrees, actionTrees);                                                      // every tree
+createTypeAuth(user.accessTrees, actionTrees.trees.filter((tree) => tree.id === 'CRMActions'));     // one tree
+```
+
+Do not pass the named exports, as in `[CRMActions]`: they hold the actions to check, they are not trees, and
+`createTypeAuth` throws a `TypeError`. An action of a tree that was not passed answers "no access".
+
+The tool reads C# source, so each project exports the trees it holds. An app that needs the trees of several projects
+joins their lists: `createTypeAuth(user.accessTrees, [...framework.trees, ...app.trees])`. List each tree once.
+
+### Servers are not supported yet
+
+On a server (Node, Bun, Deno, Cloudflare Workers or Vercel Edge) `createTypeAuth` throws a `TypeAuthError`. One object
+holds one user's access. A server answers many users, so an object that it keeps or shares gives one user the access of
+another. There is nothing yet that makes one object for each request, verifies the token or guards a route. Servers check
+permissions with TypeAuth in .NET.
+
+- **Server-side rendering:** call `createTypeAuth` in the browser only, for example in React's `useEffect` or Svelte's
+  `onMount`.
+- **Unit tests** that run in Node without a simulated page pass `{ unitTest: true }` as the third argument. Never pass it
+  in an app or on a server.
+- A server host that is not in the list above, or that sets a global `document` (jsdom), is not detected.
 
 ## Checks
 
 | Call | C# |
 |---|---|
-| `canRead(action, id?, ...selfId)` | `CanRead`: read, read-write and read-write-delete actions. |
-| `canWrite(action, id?, ...selfId)` | `CanWrite`: read-write and read-write-delete actions. |
-| `canDelete(action, id?, ...selfId)` | `CanDelete`: read-write-delete actions. |
-| `canAccess(action, id?, ...selfId)` | `CanAccess`: boolean actions. |
-| `can(action, access, id?, ...selfId)` | `Can`, with `access` one of `r`, `w`, `d`, `m`. |
-| `accessValue(action, id?, ...selfId)` | `AccessValue`: a string for a text action, a number for a decimal action. |
-| `covers(action, value, id?, ...selfId)` | `Covers`: whether the user's value covers `value` under the action's rule. |
+| `canRead(action)` | `CanRead`: read, read-write and read-write-delete actions. |
+| `canWrite(action)` | `CanWrite`: read-write and read-write-delete actions. |
+| `canDelete(action)` | `CanDelete`: read-write-delete actions. |
+| `canAccess(action)` | `CanAccess`: boolean actions. |
+| `can(action, access)` | `Can`, with `access` one of `r`, `w`, `d`, `m`. |
+| `accessValue(action)` | `AccessValue`: a string for a text action, a number for a decimal action. |
+| `covers(action, value)` | `Covers`: whether the user's value covers `value` under the action's rule. |
 
-A call that C# would not compile (`canWrite` on a read action, `accessValue` on a read-write action) throws a
-`TypeError`; with the generated module TypeScript refuses it first.
+A call that C# would not compile (`canWrite` on a read action, `accessValue` on a read-write action, a dynamic action
+without a row id) throws a `TypeError`; with the generated module TypeScript refuses it first.
 
 ## Dynamic actions
 
-For a dynamic action, `id` is the row and `selfId` the ids that the tree's "Self" row stands for (usually the user's
-own). As in C#, `canRead(action)` without an id checks the "Unassigned" row.
+A dynamic action is checked for one row. Every call above then takes the row's id after the arguments shown, and after
+it the ids that the tree's "Self" row stands for (usually the user's own):
+
+```js
+typeAuth.canWrite(DataLevel.Departments, '7');                      // this row
+typeAuth.canWrite(DataLevel.Departments, '7', user.departmentId);   // this row, which may be the user's own
+typeAuth.canWrite(DataLevel.Departments, null);                     // the "Unassigned" row: records without a department
+typeAuth.can(DataLevel.Departments, 'w', '7');
+typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal, '7');
+typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 15, '7');    // the value first, then the row
+```
+
+- Leaving the id out, or passing `undefined`, throws a `TypeError`.
+- `null` is the "Unassigned" row in the `can` calls only. `accessValue` and `covers` with `null` read only what the user
+  has on every row, as in C#.
+- `can(action, access)` without an id is allowed, as in C#: it asks whether the user has that access to every row.
+- An action that is not dynamic takes no id. Passing one throws a `TypeError`. (C#'s `Can` ignores it.)
+- A self id that is `null` or `undefined`, for a user with no department, stands for no row.
+
+Row ids are compared as the access tree writes them. ShiftIdentity writes encoded ids (hash ids), so pass the id in the
+same encoded form, not the database id.
 
 To know which rows the user can reach, for a filter or a list, ask for the items:
 
@@ -130,13 +178,41 @@ const items = typeAuth.getReadableItems(DataLevel.Departments, user.departmentId
 items.wildCard;               // true: every row
 items.accessibleIds;          // otherwise these
 items.hasAccessTo('7');       // this row?
-items.convertIds(Number);     // null for every row; the "Unassigned" row becomes null
+items.hasAccessTo((id) => id, record.departmentId, record.ownerDepartmentId); // any of these; null is the "Unassigned" row
 ```
+
+`accessibleIds` holds an internal key for the "Unassigned" row, so do not show the list as it is. `convertIds(converter)`
+gives the ids as your own type, for example to filter a query, and has three results:
+
+| `convertIds` gives | The user has | The filter |
+|---|---|---|
+| `null` | Every row | None. |
+| `[]` | No row | Return nothing. Do not skip the filter. |
+| A list | These rows | Keep these ids. A `null` in the list also keeps the records without a department. |
+
+The converter must read every id in the access tree, or `convertIds` and `hasAccessTo` throw a `TypeError`. `Number` reads
+plain numbers only. Keep ShiftIdentity's encoded ids as they are: `(id) => id`.
 
 Rows that are whole numbers come first in `accessibleIds`, whatever their order in the access tree, because JavaScript
 orders an object's keys so.
 
 `findActionTreeNode(path)` finds a tree or an action by its path (`'CRMActions.Customers'`), or gives null.
+
+## Differences from C#
+
+Every permission check of `ITypeAuthService` is here. These parts are different or are only in C#:
+
+| C# | TypeAuth JS |
+|---|---|
+| `AddTypeAuth`, `AddActionTree<T>()` and `TypeAuthContextBuilder` | One call: `createTypeAuth(accessTrees, actionTrees)`. |
+| Reads the access trees from the token's claims, and Blazor reads them again when the sign-in state changes | The app passes them, and calls `createTypeAuth` again when they change. |
+| `GetRegisteredActionTrees` and `ActionTree` | The app has them: they are the `actionTrees` it passed. |
+| `[TypeAuth]` and the other endpoint guards | Not here. Servers are not supported yet. |
+| `WhereAccessible`, the LINQ filter | Build the filter from `convertIds`. See "Dynamic actions". |
+| `AccessValue` gives a `decimal` | It gives a JavaScript number, which keeps about 15 digits. To compare, use `covers`, with a long value as text. |
+| The functions in `TextCombine.Pick` and `TextCombine.List` | Pass them again as `rules`. See "Text and decimal actions". |
+| `Expand`, which names the rows of a dynamic action | Not exported. The app has the names in its own data. |
+| `AccessTreeEditor`, `AccessTreeGenerator` and `AccessTreeComparer` | Not here. Access trees are edited and compared in .NET. |
 
 ## Text and decimal actions
 

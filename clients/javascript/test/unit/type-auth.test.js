@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCESS_TREE_CLAIM, createTypeAuth, TypeAuthError } from '../../src/index.ts';
+import { ACCESS_TREE_CLAIM, createTypeAuth as create, TypeAuthError } from '../../src/index.ts';
+import { decimalText } from '../../src/decimal.ts';
 import { actionTrees, CRMActions, DataLevel, SystemActions } from '../fixtures/shared-action-trees.ts';
 
 const SELF = '_shift_software_type_auth_core_self_reference';
+const UNASSIGNED = '_shift_software_type_auth_core_empty_or_null';
+const createTypeAuth = (accessTrees, trees, options) => create(accessTrees, trees, { unitTest: true, ...options });
 
 test('takes one access tree, or every tree of the user', () => {
   const one = createTypeAuth('{"CRMActions":{"Customers":["r"]}}', actionTrees);
@@ -33,8 +36,87 @@ test('dynamic actions check a row, the self row and the unassigned row', () => {
   assert.equal(typeAuth.canDelete(DataLevel.Departments, '9'), false);
   assert.equal(typeAuth.canDelete(DataLevel.Departments, '9', '9'), true);
   assert.equal(typeAuth.canAccess(DataLevel.Cities, null), true);
-  assert.equal(typeAuth.canAccess(DataLevel.Cities), true);
   assert.equal(typeAuth.canAccess(DataLevel.Cities, '3'), false);
+});
+
+test('refuses a dynamic action without a row id', () => {
+  const tree = JSON.stringify({ DataLevel: { Departments: { [UNASSIGNED]: ['r', 'w', 'd'] }, Cities: { [UNASSIGNED]: ['m'] }, DiscountByDepartmentDecimal: { [UNASSIGNED]: '10' } } });
+  const typeAuth = createTypeAuth(tree, actionTrees);
+  const user = {};
+
+  for (const id of [[], [undefined], [user.departmentId, '7']]) {
+    assert.throws(() => typeAuth.canRead(DataLevel.Departments, ...id), /DataLevel\.Departments .* checked for one row/);
+    assert.throws(() => typeAuth.canWrite(DataLevel.Departments, ...id), TypeError);
+    assert.throws(() => typeAuth.canDelete(DataLevel.Departments, ...id), TypeError);
+    assert.throws(() => typeAuth.canAccess(DataLevel.Cities, ...id), TypeError);
+    assert.throws(() => typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal, ...id), TypeError);
+    assert.throws(() => typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 5, ...id), TypeError);
+  }
+  assert.throws(() => typeAuth.can(DataLevel.Departments, 'r', undefined), TypeError);
+  assert.equal(typeAuth.canRead(DataLevel.Departments, null), true);
+});
+
+test('null reads the unassigned row in the can calls, and not in accessValue and covers, as in C#', () => {
+  const tree = JSON.stringify({ DataLevel: { Cities: { [UNASSIGNED]: ['m'] }, DiscountByDepartmentDecimal: { [UNASSIGNED]: '10' } } });
+  const typeAuth = createTypeAuth(tree, actionTrees);
+
+  assert.equal(typeAuth.canAccess(DataLevel.Cities, null), true);
+  assert.equal(typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal, null), 0);
+  assert.equal(typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 5, null), false);
+  assert.throws(() => typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal), (error) => !error.message.includes('null'));
+});
+
+test('can without a row id asks about every row, as in C#', () => {
+  const some = createTypeAuth(JSON.stringify({ DataLevel: { Departments: { 7: ['r'], [SELF]: ['r'], [UNASSIGNED]: ['r'] } } }), actionTrees);
+  const every = createTypeAuth('{"DataLevel":{"Departments":["r"]}}', actionTrees);
+
+  assert.equal(some.can(DataLevel.Departments, 'r'), false);
+  assert.equal(every.can(DataLevel.Departments, 'r'), true);
+  assert.equal(every.can(DataLevel.Departments, 'w'), false);
+});
+
+test('refuses a row id for an action that has no rows', () => {
+  const typeAuth = createTypeAuth('{"CRMActions":["r","w","d","m"],"SystemActions":["m"]}', actionTrees);
+
+  for (const id of [['7'], [null], [undefined, '7']]) {
+    assert.throws(() => typeAuth.canRead(CRMActions.Customers, ...id), /CRMActions\.Customers .* has no rows/);
+    assert.throws(() => typeAuth.canWrite(CRMActions.Customers, ...id), TypeError);
+    assert.throws(() => typeAuth.canDelete(CRMActions.Customers, ...id), TypeError);
+    assert.throws(() => typeAuth.canAccess(SystemActions.Login.MultipleSession, ...id), TypeError);
+    assert.throws(() => typeAuth.can(CRMActions.Customers, 'r', ...id), TypeError);
+    assert.throws(() => typeAuth.accessValue(CRMActions.DecimalDiscount, ...id), TypeError);
+    assert.throws(() => typeAuth.covers(CRMActions.DecimalDiscount, 5, ...id), TypeError);
+  }
+  assert.equal(typeAuth.canRead(CRMActions.Customers, undefined), true);
+});
+
+test('an empty self id stands for no row', () => {
+  const tree = JSON.stringify({ DataLevel: { Departments: { 7: ['r'], [SELF]: ['r', 'w', 'd'] } } });
+  const typeAuth = createTypeAuth(tree, actionTrees);
+
+  for (const none of [null, undefined]) {
+    assert.equal(typeAuth.canRead(DataLevel.Departments, '7', none), true);
+    assert.equal(typeAuth.canWrite(DataLevel.Departments, '7', none), false);
+    assert.equal(typeAuth.canWrite(DataLevel.Departments, null, none), false);
+    assert.equal(typeAuth.canWrite(DataLevel.Departments, '9', none, '9'), true);
+    assert.deepEqual(typeAuth.getReadableItems(DataLevel.Departments, none).accessibleIds, ['7']);
+    assert.deepEqual(typeAuth.getWritableItems(DataLevel.Departments, none, '9').accessibleIds, ['9']);
+    assert.deepEqual(typeAuth.getDeletableItems(DataLevel.Departments, none).accessibleIds, []);
+    assert.deepEqual(typeAuth.getAccessibleItems(DataLevel.Departments, (access) => access === 'd', none, '9').accessibleIds, ['9']);
+    assert.deepEqual(typeAuth.getAccessibleItemsByAccess(DataLevel.Departments, none).write.accessibleIds, []);
+  }
+  assert.throws(() => typeAuth.canRead(DataLevel.Departments, '7', 7), TypeError);
+});
+
+test('no access trees grant nothing', () => {
+  for (const none of [undefined, null, [], '', [undefined], [null, '']]) {
+    const typeAuth = createTypeAuth(none, actionTrees);
+
+    assert.equal(typeAuth.canRead(CRMActions.Customers), false);
+    assert.equal(typeAuth.canRead(DataLevel.Departments, null), false);
+    assert.equal(typeAuth.accessValue(CRMActions.DecimalDiscount), 0);
+    assert.deepEqual(typeAuth.getReadableItems(DataLevel.Departments, '7').accessibleIds, []);
+  }
 });
 
 test('lists the rows of a dynamic action', () => {
@@ -65,6 +147,78 @@ test('lists the rows of a dynamic action', () => {
   assert.throws(() => typeAuth.getReadableItems(CRMActions.Customers), TypeError);
   assert.throws(() => typeAuth.getReadableItems(DataLevel.Departments, 9), TypeError);
   assert.throws(() => typeAuth.getAccessibleItems(DataLevel.Departments, 'r'), TypeError);
+});
+
+test('refuses a converter that cannot read a row id', () => {
+  const tree = JSON.stringify({ DataLevel: { Departments: { aB3: ['r'], [UNASSIGNED]: ['r'] } } });
+  const readable = createTypeAuth(tree, actionTrees).getReadableItems(DataLevel.Departments);
+  const keys = new Map([['zZ9', 9]]);
+
+  assert.throws(() => readable.hasAccessTo(Number, Number('zZ9')), /can't read the row id "aB3"/);
+  assert.throws(() => readable.hasAccessTo((id) => keys.get(id), keys.get('other')), TypeError);
+  assert.throws(() => readable.hasAccessTo((id) => keys.get(id) ?? null, null), TypeError);
+  assert.throws(() => readable.convertIds(Number), TypeError);
+  assert.equal(readable.hasAccessTo((id) => id, 'zZ9', null), true);
+  assert.equal(readable.hasAccessTo((id) => id, 'zZ9'), false);
+  assert.deepEqual(readable.convertIds((id) => id), ['aB3', null]);
+});
+
+test('refuses a list of action trees that holds something else', () => {
+  const tree = '{"CRMActions":["r","w","d"],"SystemActions":["m"]}';
+  const userModule = createTypeAuth(tree, actionTrees).findActionTreeNode('SystemActions.UserModule');
+
+  assert.equal(userModule.kind, 'tree');
+  for (const wrong of [CRMActions, CRMActions.Customers, actionTrees, userModule, undefined, null, 'CRMActions']) {
+    assert.throws(() => createTypeAuth(tree, [wrong]), /holds root trees/);
+  }
+  const one = createTypeAuth(tree, actionTrees.trees.filter((x) => x.id === 'CRMActions'));
+  assert.equal(one.canWrite(CRMActions.Customers), true);
+  assert.equal(one.canAccess(SystemActions.Login.MultipleSession), false);
+});
+
+test('covers reads very small and very large numbers', () => {
+  const typeAuth = createTypeAuth('{"CRMActions":{"DecimalDiscount":"0.0000002"}}', actionTrees);
+  const covers = (value) => typeAuth.covers(CRMActions.DecimalDiscount, value);
+
+  const text = (value) => decimalText(value);
+  assert.deepEqual([1e-7, -1e-7, 2.5e-9, -2.5e-9, 1e21, -1e21, 1.5e21, -1.25e22, 0.5, -3, 0].map(text), [
+    '0.0000001', '-0.0000001', '0.0000000025', '-0.0000000025', '1000000000000000000000', '-1000000000000000000000',
+    '1500000000000000000000', '-12500000000000000000000', '0.5', '-3', '0'
+  ]);
+  assert.deepEqual([1e-7, 2e-7, 2.1e-7, 3e-7, -1e-7, -2.5e-9, 1e21, 1.5e22].map(covers), [true, true, false, false, true, true, false, false]);
+  for (const value of [NaN, Infinity, -Infinity]) assert.throws(() => covers(value), RangeError);
+});
+
+test('refuses to run on a server', () => {
+  const { process } = globalThis;
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const refused = (error) => error instanceof TypeAuthError && /doesn't support servers/.test(error.message);
+
+  assert.throws(() => create('{}', actionTrees), refused);
+  assert.throws(() => create('{}', actionTrees, { unitTest: 'yes' }), refused);
+  assert.equal(create('{"CRMActions":["r"]}', actionTrees, { unitTest: true }).canRead(CRMActions.Customers), true);
+  try {
+    globalThis.document = {};
+    assert.equal(create('{"CRMActions":["r"]}', actionTrees).canRead(CRMActions.Customers), true, 'a page, or a simulated one');
+    delete globalThis.document;
+    for (const other of [undefined, { env: {} }, { env: {}, versions: {} }]) {
+      globalThis.process = other;
+      assert.equal(create('{"CRMActions":["r"]}', actionTrees).canRead(CRMActions.Customers), true, 'a web worker or React Native');
+    }
+    for (const host of ['Deno', 'EdgeRuntime']) {
+      globalThis[host] = 'host';
+      assert.throws(() => create('{}', actionTrees), refused, host);
+      delete globalThis[host];
+    }
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Cloudflare-Workers' }, configurable: true });
+    assert.throws(() => create('{}', actionTrees), refused, 'Cloudflare Workers');
+  } finally {
+    globalThis.process = process;
+    delete globalThis.document;
+    delete globalThis.Deno;
+    delete globalThis.EdgeRuntime;
+    Object.defineProperty(globalThis, 'navigator', navigator);
+  }
 });
 
 test('finds a tree or an action by its path', () => {

@@ -41,6 +41,17 @@ function round(value: bigint, digits: number): bigint {
   return twice > divisor || (twice === divisor && quotient % 2n === 1n) ? quotient + 1n : quotient;
 }
 
+// A JavaScript number without an exponent, which decimal.Parse doesn't read: 1e-7 is 0.0000001.
+export function decimalText(value: number): string {
+  if (!Number.isFinite(value)) throw new RangeError(`${value} is not a decimal number.`);
+  const [, sign, integer, fraction = '', exponent] = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(value))!;
+  if (exponent === undefined) return String(value);
+  const shift = Number(exponent);
+  return shift < 0
+    ? `${sign}0.${'0'.repeat(-shift - 1)}${integer}${fraction}`
+    : `${sign}${integer}${fraction.padEnd(shift, '0')}`;
+}
+
 export function formatDecimal(value: Decimal): string {
   const digits = value.coefficient.toString().padStart(value.scale + 1, '0');
   const point = digits.length - value.scale;

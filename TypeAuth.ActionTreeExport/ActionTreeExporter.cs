@@ -31,12 +31,15 @@ public static class ActionTreeExporter
     // An SDK project's implicit usings live in obj/, which is not read.
     private const string ImplicitUsings = "global using System; global using System.Collections.Generic; global using System.IO; global using System.Linq; global using System.Net.Http; global using System.Threading; global using System.Threading.Tasks;";
 
+    // Windows and Linux write the same order: \ and / sort differently.
+    private static string FileOrder(string path) => path.Replace('\\', '/');
+
     public static ExportedActionTrees Export(IEnumerable<string> sourceFiles, IReadOnlyList<string>? treeNames = null, IEnumerable<string>? symbols = null)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: symbols);
 
         var syntaxTrees = sourceFiles
-            .OrderBy(x => x, StringComparer.Ordinal)
+            .OrderBy(FileOrder, StringComparer.Ordinal)
             .Select(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), parseOptions, file))
             .Append(CSharpSyntaxTree.ParseText(ImplicitUsings, parseOptions, "ImplicitUsings.cs"))
             .ToList();
@@ -100,7 +103,7 @@ public static class ActionTreeExporter
             {
                 roots.AddRange(sourceTypes
                     .Where(x => IsActionTree(x) && (x.ContainingType == null || !IsActionTree(x.ContainingType)))
-                    .OrderBy(x => x.Locations[0].SourceTree!.FilePath, StringComparer.Ordinal)
+                    .OrderBy(x => FileOrder(x.Locations[0].SourceTree!.FilePath), StringComparer.Ordinal)
                     .ThenBy(x => x.Locations[0].SourceSpan.Start));
             }
 
@@ -276,7 +279,13 @@ public static class ActionTreeExporter
 
         private string? ReadValue(IOperation value, ExportedAction action, string what)
         {
-            var constant = Unwrap(value).ConstantValue;
+            var operation = Unwrap(value);
+
+            // A decimal? limit that the source leaves out. Roslyn gives it no constant value.
+            if (operation is IDefaultValueOperation { Type.OriginalDefinition.SpecialType: SpecialType.System_Nullable_T })
+                return null;
+
+            var constant = operation.ConstantValue;
 
             if (!constant.HasValue)
             {

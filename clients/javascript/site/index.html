@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TypeAuth JS · Permission checks for any JavaScript app</title>
-<meta name="description" content="Check TypeAuth permissions in any JavaScript app, with the same answers as C#.">
+<title>TypeAuth JS · Permission checks for JavaScript client apps</title>
+<meta name="description" content="Check TypeAuth permissions in a JavaScript client app, with the same answers as C#.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>
@@ -98,8 +98,8 @@
 </header>
 
 <main>
-  <h1>TypeAuth permissions in any JavaScript app</h1>
-  <p class="lead">Show or hide what a user can do, with the same answers TypeAuth gives in C#. The server must still check every request.</p>
+  <h1>TypeAuth permissions in JavaScript client apps</h1>
+  <p class="lead">Show or hide what a user can do, with the same answers TypeAuth gives in C#. It runs in the browser and in React Native, not on a server: the server must still check every request.</p>
 
   <h2>Install</h2>
   <div class="block command"><pre><code>npm install @shift-software/typeauth-js</code></pre></div>
@@ -184,7 +184,7 @@ const typeAuth = createTypeAuth(user.accessTrees, actionTrees);</code></pre></di
 &lt;button disabled={!isAllowed}&gt;Apply&lt;/button&gt;</code></pre></div>
 
   <h3 id="One-row">One row</h3>
-  <p>Add a row id to any function above to check that row only.</p>
+  <p>Some actions have rows, such as departments. Pass the row's id. In the <code>can</code> functions, <code>null</code> means records that belong to no row.</p>
   <div class="block"><pre><code>const canEdit = typeAuth.canWrite(DataLevel.Departments, '7');
 
 {canEdit &amp;&amp; &lt;button&gt;Edit&lt;/button&gt;}</code></pre></div>
@@ -225,13 +225,13 @@ const canDelete = rows.delete.hasAccessTo('7');
 {seesAll &amp;&amp; &lt;p&gt;You can see every department&lt;/p&gt;}</code></pre></div>
 
   <h3 id="accessibleIds">accessibleIds</h3>
-  <p>The row ids, when they don't have every row.</p>
+  <p>The row ids, when they don't have every row. Records that belong to no row have an internal key here.</p>
   <div class="block"><pre><code>const ids = readable.accessibleIds;
 
-&lt;p&gt;Departments: {ids.join(', ')}&lt;/p&gt;</code></pre></div>
+&lt;p&gt;You can see {ids.length} departments&lt;/p&gt;</code></pre></div>
 
   <h3 id="convertIds">convertIds</h3>
-  <p>The row ids as your own type, or <code>null</code> for every row.</p>
+  <p>The row ids as your own type, or <code>null</code> for every row. <code>Number</code> reads plain numbers only.</p>
   <div class="block"><pre><code>const ids = readable.convertIds(Number);</code></pre></div>
 
   <h3 id="findActionTreeNode">findActionTreeNode</h3>
@@ -249,7 +249,7 @@ const canDelete = rows.delete.hasAccessTo('7');
 });</code></pre></div>
 
   <h3 id="TypeAuthError">TypeAuthError</h3>
-  <p>Thrown when an action needs a rule and has none.</p>
+  <p>Thrown when an action needs a rule and has none, or when the code runs on a server.</p>
   <div class="block"><pre><code>try {
   const discount = typeAuth.accessValue(CRMActions.DiscountValue);
 } catch (error) {
