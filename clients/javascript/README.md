@@ -268,12 +268,11 @@ exported JSON, read back, against the trees `TypeAuthContext` builds, as they do
 1. Raise `version` in `package.json` and `src/index.ts` (a unit test checks they match), merge to `master`.
 2. Tag that commit `typeauth-js-release-<version>` (for example `typeauth-js-release-0.1.0`) and push the tag.
 3. The pipeline checks the tag matches the version, runs the C# tests and stops if they change the committed fixtures,
-   runs `npm test`, builds, and publishes with the `NPM` service connection. npm stages the publish: nothing is
-   released yet.
-4. On npmjs.com, a maintainer of `@shift-software/typeauth-js` approves the staged release. Only then is the version
-   installable.
-5. Run `npm run purge` so jsDelivr drops its cached `@latest` files. The pipeline also purges, but that runs before
-   the approval.
+   runs `npm test`, builds, and publishes with the `NPM` service connection.
+4. Wait until `npm view @shift-software/typeauth-js version` shows the new version. This took up to 5 minutes until now. Nobody
+   has to approve it. If it does not appear, look for it under Staged Packages on npmjs.com.
+5. Run `npm run purge` so jsDelivr drops its cached `@latest` files. The pipeline also purges, but that can run before
+   npm shows the version.
 
 jsDelivr needs no setup: every npm version is at `https://cdn.jsdelivr.net/npm/@shift-software/typeauth-js@<version>/`.
 
