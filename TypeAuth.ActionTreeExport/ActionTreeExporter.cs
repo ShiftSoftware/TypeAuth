@@ -102,7 +102,7 @@ public static class ActionTreeExporter
             else
             {
                 roots.AddRange(sourceTypes
-                    .Where(x => IsActionTree(x) && (x.ContainingType == null || !IsActionTree(x.ContainingType)))
+                    .Where(x => IsActionTree(x) && !IsActionTree(x.ContainingType) && !IsPartOfATree(x))
                     .OrderBy(x => FileOrder(x.Locations[0].SourceTree!.FilePath), StringComparer.Ordinal)
                     .ThenBy(x => x.Locations[0].SourceSpan.Start));
             }
@@ -150,15 +150,24 @@ public static class ActionTreeExporter
                 }
             }
 
+            if (ChangesActionsInAStaticConstructor(type))
+                export.Errors.Add($"{path}: its static constructor does more than call Expand on an action, so the actions can't be read. Set them in the fields' initializers.");
+
             foreach (var nested in type.GetTypeMembers().Where(x => x.DeclaredAccessibility == Accessibility.Public))
                 tree.Items.Add(ReadTree(nested, path));
 
             var fields = type.GetMembers()
                 .OfType<IFieldSymbol>()
-                .Where(x => x.IsStatic && !x.IsConst && !x.IsImplicitlyDeclared && x.DeclaredAccessibility == Accessibility.Public && InheritsFrom(x.Type, actionBase));
+                .Where(x => x.IsStatic && !x.IsConst && !x.IsImplicitlyDeclared && x.DeclaredAccessibility == Accessibility.Public);
 
             foreach (var field in fields)
             {
+                if (field.Type.TypeKind == TypeKind.Error)
+                    export.Errors.Add($"{path}.{field.Name}: the type {field.Type.ToDisplayString()} is not in the sources, so it can't be told whether this is an action. Add its source, or make the field not public.");
+
+                if (!InheritsFrom(field.Type, actionBase))
+                    continue;
+
                 var action = ReadField(field, path);
 
                 if (action != null)
@@ -387,7 +396,32 @@ public static class ActionTreeExporter
             return null;
         }
 
-        private bool IsActionTree(INamedTypeSymbol type) => type.GetAttributes().Any(x => InheritsFrom(x.AttributeClass, actionTreeAttribute));
+        // Every public nested class is part of its tree, marked or not, so a tree further down is not a root of its own.
+        private bool IsPartOfATree(INamedTypeSymbol type)
+        {
+            for (var current = type; current.ContainingType != null && current.DeclaredAccessibility == Accessibility.Public; current = current.ContainingType)
+            {
+                if (IsActionTree(current.ContainingType))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // A static constructor runs after the initializers and can change any action. Expand only names rows for the access editor.
+        private bool ChangesActionsInAStaticConstructor(INamedTypeSymbol type) => type.StaticConstructors
+            .SelectMany(x => x.DeclaringSyntaxReferences)
+            .Select(x => x.GetSyntax())
+            .Select(x => compilation.GetSemanticModel(x.SyntaxTree).GetOperation(x) as IConstructorBodyOperation)
+            .Any(x => (x?.BlockBody ?? x?.ExpressionBody) is not { } body || !body.Operations.All(IsExpandCall));
+
+        // On a field, with rows that set nothing and call none of the app's own methods, which could change an action.
+        private bool IsExpandCall(IOperation statement) =>
+            statement is IExpressionStatementOperation { Operation: IInvocationOperation { TargetMethod.Name: "Expand", Instance: IFieldReferenceOperation } call } &&
+            InheritsFrom(call.TargetMethod.ContainingType, actionBase) &&
+            !call.Descendants().Any(x => x is IAssignmentOperation or IInvocationOperation { TargetMethod.DeclaringSyntaxReferences.Length: > 0 });
+
+        private bool IsActionTree(INamedTypeSymbol? type) => type != null && type.GetAttributes().Any(x => InheritsFrom(x.AttributeClass, actionTreeAttribute));
 
         private static string ParameterName(string property) => property switch
         {

@@ -1,13 +1,14 @@
 # TypeAuth JS
 
-TypeAuth's permission checks for JavaScript client apps (browser and React Native): given a user's access trees and the app's action trees, it
+TypeAuth's permission checks for JavaScript client apps: given a user's access trees and the app's action trees, it
 answers the same questions as C#'s `TypeAuthContext` (`canRead`, `canWrite`, `canDelete`, `canAccess`, `accessValue`,
 `covers`), with the same answers. Editing and saving access trees stay in .NET.
 
 It decides what the UI shows. The server still checks every permission: anyone can change code that runs in a browser.
 
 TypeScript, built to ES modules with type declarations (`npm run build` writes `dist/`). No runtime dependencies. It
-ships on npm as `@shift-software/typeauth-js`, and jsDelivr serves it from there.
+ships on npm as `@shift-software/typeauth-js`, and jsDelivr serves it from there. Tested in Chromium browsers. React Native
+is allowed but not tested yet: check it in your app first.
 
 ```sh
 npm install @shift-software/typeauth-js
@@ -63,8 +64,10 @@ reported as a warning.
 
 It stops with an error rather than write something it can't read exactly: an action field must be initialized with
 `new` and one of TypeAuth's action classes, or with a static method that returns one, and its minimum, maximum and
-`TextCombine` must be constants (or a static field or property set to a `TextCombine`). A name or description that is
-not a constant is exported as null, with a warning.
+`TextCombine` must be constants (or a static field or property set to a `TextCombine`). A static constructor may only call
+`Expand` on a field, with rows written in place, and the type of every public static field must be in the sources. A name
+or description that is not a constant is exported as null, with a warning. Code outside the tree that changes an action
+is not seen.
 
 ### On every build
 

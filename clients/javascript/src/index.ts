@@ -8,7 +8,7 @@ import type { Access, Action, ActionTree, ActionTreeDocument, Options, TextActio
 export type * from './types.ts';
 export { TypeAuthError };
 
-export const version = '0.2.0';
+export const version = '0.3.0';
 
 export const ACCESS_TREE_CLAIM = 'ShiftSoftware/TypeAuth/Claims/AccessTree';
 

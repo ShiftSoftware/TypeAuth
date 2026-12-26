@@ -1,6 +1,6 @@
 {
   "name": "@shift-software/typeauth-js",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "TypeAuth's permission checks for JavaScript client apps.",
   "license": "Apache-2.0",
   "repository": {

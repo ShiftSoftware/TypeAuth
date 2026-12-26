@@ -231,6 +231,124 @@ public class TypeAuthJsTests
     }
 
     [TestMethod]
+    public void ExportReadsATreeOnceWhereverItIsNested()
+    {
+        var export = ExportSource("""
+            [ActionTree("Outer", "")]
+            public class Outer
+            {
+                public class Unmarked
+                {
+                    [ActionTree("Deep", "")]
+                    public class Deep { public readonly static ReadAction One = new("One"); }
+                }
+
+                internal class Hidden
+                {
+                    [ActionTree("Own", "")]
+                    public class Own { public readonly static ReadAction Two = new("Two"); }
+                }
+            }
+            """);
+
+        CollectionAssert.AreEqual(new[] { "Outer", "Own" }, export.Trees.Select(x => x.Path).ToList());
+        CollectionAssert.AreEqual(new[] { "Outer.Unmarked" }, export.Trees[0].Items.Select(x => x.Path).ToList());
+        Assert.AreEqual(0, export.Errors.Count + export.Warnings.Count);
+    }
+
+    [TestMethod]
+    [DataRow("One = new(\"After\");")]
+    [DataRow("One.Name = \"After\";")]
+    [DataRow("Change();")]
+    [DataRow("(One, Two) = (Two, One);")]
+    [DataRow("Inner.Three = new(\"After\");")]
+    [DataRow("Rows.Expand(Build());")]
+    [DataRow("(Rows = new(\"After\")).Expand(new List<KeyValuePair<string, string>>());")]
+    [DataRow("Rows.Expand(new List<KeyValuePair<string, string>>(), (One = Two) == null);")]
+    public void ExportRefusesAStaticConstructorThatCanChangeAnAction(string statement)
+    {
+        var export = ExportSource($$"""
+            [ActionTree("Late", "")]
+            public class LateActions
+            {
+                public static ReadAction One = new("One");
+                public static ReadAction Two = new("Two");
+                static LateActions() { {{statement}} }
+                public static DynamicReadAction Rows = new("Rows");
+                private static void Change() => One = new("After");
+                private static List<KeyValuePair<string, string>> Build() { Change(); return new(); }
+                public class Inner { public static ReadAction Three = new("Three"); }
+            }
+            """);
+
+        StringAssert.StartsWith(export.Errors.Single(), "LateActions: its static constructor");
+    }
+
+    [TestMethod]
+    [DataRow("{ Rows.Expand(new List<KeyValuePair<string, string>> { new(\"0\", \"Zero\") }, addSelf: true); }")]
+    [DataRow("=> Rows.Expand(new List<KeyValuePair<string, string>>());")]
+    public void ExportReadsATreeWhoseStaticConstructorOnlyNamesRows(string body)
+    {
+        var export = ExportSource($$"""
+            [ActionTree("Named", "")]
+            public class NamedActions
+            {
+                public readonly static DynamicReadAction Rows = new("Rows");
+                static NamedActions() {{body}}
+            }
+            """);
+
+        Assert.AreEqual(0, export.Errors.Count);
+        Assert.AreEqual("NamedActions.Rows", export.Trees.Single().Items.Single().Path);
+    }
+
+    [TestMethod]
+    public void ExportRefusesAFieldOfATypeItCannotSee()
+    {
+        var export = ExportSource("""
+            [ActionTree("Far", "")]
+            public class FarActions
+            {
+                public readonly static ReadAction One = new("One");
+                public readonly static ActionOfAnotherPackage Two = new("Two");
+                private readonly static OtherThing Three = new();
+            }
+            """);
+
+        StringAssert.StartsWith(export.Errors.Single(), "FarActions.Two: the type ActionOfAnotherPackage");
+    }
+
+    [TestMethod]
+    public void ExportLeavesOutATreeThatIsNotPublic()
+    {
+        var export = ExportSource("""
+            [ActionTree("A", "")]
+            public class A { [ActionTree("Draft", "")] internal class Draft { } }
+
+            [ActionTree("B", "")]
+            public class B { [ActionTree("Draft", "")] internal class Draft { } }
+            """);
+
+        CollectionAssert.AreEqual(new[] { "A", "B" }, export.Trees.Select(x => x.Path).ToList());
+        Assert.AreEqual(0, export.Errors.Count);
+    }
+
+    private static ExportedActionTrees ExportSource(string source)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cs");
+        File.WriteAllText(file, "using ShiftSoftware.TypeAuth.Core;\nusing ShiftSoftware.TypeAuth.Core.Actions;\n" + source);
+
+        try
+        {
+            return ActionTreeExporter.Export(new[] { file });
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
     public void ABuildExportsTheTreesOfTheProject()
     {
         var folder = Directory.CreateTempSubdirectory("TypeAuth export ").FullName;
