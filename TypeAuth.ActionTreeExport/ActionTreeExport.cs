@@ -113,19 +113,19 @@ public sealed partial class ExportedActionTrees
         foreach (var tree in Trees)
             CollectActions(tree, actions);
 
-        for (var i = 0; i < actions.Count; i++)
-            sb.Append($"const ${i} = {ActionLiteral(actions[i])} as const;\n");
+        foreach (var action in actions)
+            sb.Append($"const {ConstName(action)} = {ActionLiteral(action)} as const;\n");
 
         if (actions.Count > 0)
             sb.Append('\n');
 
         foreach (var tree in Trees)
-            sb.Append($"export const {tree.Id} = {KeyedLiteral(tree, actions, 0)} as const;\n\n");
+            sb.Append($"export const {tree.Id} = {KeyedLiteral(tree, 0)} as const;\n\n");
 
         sb.Append("export const actionTrees = {\n  format: ").Append(Format).Append(",\n  trees: [\n");
 
         foreach (var tree in Trees)
-            sb.Append("    ").Append(TreeLiteral(tree, actions, 2)).Append(",\n");
+            sb.Append("    ").Append(TreeLiteral(tree, 2)).Append(",\n");
 
         sb.Append("  ],\n} as const;\n");
 
@@ -142,6 +142,9 @@ public sealed partial class ExportedActionTrees
                 actions.Add((ExportedAction)item);
         }
     }
+
+    // The path, not a number: a new action must not rename the ones after it, or the file is unreadable in a review.
+    private static string ConstName(ExportedAction action) => action.Path.Replace('.', '$');
 
     private static string ActionLiteral(ExportedAction action)
     {
@@ -170,7 +173,7 @@ public sealed partial class ExportedActionTrees
         return sb.Append(" }").ToString();
     }
 
-    private static string KeyedLiteral(ExportedTree tree, List<ExportedAction> actions, int depth)
+    private static string KeyedLiteral(ExportedTree tree, int depth)
     {
         var indent = new string(' ', (depth + 1) * 2);
         var sb = new StringBuilder("{\n");
@@ -178,14 +181,14 @@ public sealed partial class ExportedActionTrees
         foreach (var item in tree.Items)
         {
             sb.Append(indent).Append(Key(item.Id)).Append(": ");
-            sb.Append(item is ExportedTree child ? KeyedLiteral(child, actions, depth + 1) : $"${actions.IndexOf((ExportedAction)item)}");
+            sb.Append(item is ExportedTree child ? KeyedLiteral(child, depth + 1) : ConstName((ExportedAction)item));
             sb.Append(",\n");
         }
 
         return sb.Append(new string(' ', depth * 2)).Append('}').ToString();
     }
 
-    private static string TreeLiteral(ExportedTree tree, List<ExportedAction> actions, int depth)
+    private static string TreeLiteral(ExportedTree tree, int depth)
     {
         var indent = new string(' ', (depth + 1) * 2);
         var sb = new StringBuilder("{ kind: \"tree\"");
@@ -199,7 +202,7 @@ public sealed partial class ExportedActionTrees
         foreach (var item in tree.Items)
         {
             sb.Append(indent);
-            sb.Append(item is ExportedTree child ? TreeLiteral(child, actions, depth + 1) : $"${actions.IndexOf((ExportedAction)item)}");
+            sb.Append(item is ExportedTree child ? TreeLiteral(child, depth + 1) : ConstName((ExportedAction)item));
             sb.Append(",\n");
         }
 

@@ -257,6 +257,29 @@ public class TypeAuthJsTests
     }
 
     [TestMethod]
+    public void ANewActionChangesNoOtherLineOfTheTypeScript()
+    {
+        string[] Lines(string newAction) => ExportSource($$"""
+            [ActionTree("Sales", "")]
+            public class Sales
+            {
+                public readonly static ReadAction First = new("First");
+                {{newAction}}
+                public readonly static ReadAction Last = new("Last");
+
+                [ActionTree("Reports", "")]
+                public class Reports { public readonly static ReadAction Last = new("Last"); }
+            }
+            """).ToTypeScript().Split('\n');
+
+        var before = Lines("");
+        var after = Lines("public readonly static ReadAction Added = new(\"Added\");").ToList();
+
+        Assert.AreEqual(3, after.RemoveAll(x => x.Contains("Added")));
+        CollectionAssert.AreEqual(before, after);
+    }
+
+    [TestMethod]
     [DataRow("One = new(\"After\");")]
     [DataRow("One.Name = \"After\";")]
     [DataRow("Change();")]
