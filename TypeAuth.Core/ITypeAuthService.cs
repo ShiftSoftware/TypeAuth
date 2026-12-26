@@ -81,9 +81,15 @@ public interface ITypeAuthService
     decimal? AccessValue(DecimalAction action);
 
     /// <inheritdoc cref="AccessValue(TextAction)"/>
+    /// <param name="action">The action to check.</param>
+    /// <param name="Id">The data item ID. When null, reads the value for unassigned/ownerless items, as Can does.</param>
+    /// <param name="selfId">IDs that should be treated as "self" for self-reference resolution.</param>
     string? AccessValue(DynamicTextAction action, string? Id, params string[]? selfId);
 
     /// <inheritdoc cref="AccessValue(DecimalAction)"/>
+    /// <param name="action">The action to check.</param>
+    /// <param name="Id">The data item ID. When null, reads the value for unassigned/ownerless items, as Can does.</param>
+    /// <param name="selfId">IDs that should be treated as "self" for self-reference resolution.</param>
     decimal? AccessValue(DynamicDecimalAction action, string? Id, params string[]? selfId);
 
     /// <summary>

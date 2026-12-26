@@ -32,8 +32,7 @@ export function createTypeAuth(
     // As in C#, can(action, access) with no row id asks about every row of a dynamic action.
     const everyRow = types === null && args.length === 0;
     const [id, selfId] = everyRow ? [null, []] : rowOf(action, args);
-    const row = action.dynamic && !everyRow ? id ?? EMPTY_OR_NULL_KEY : null;
-    return bank.locate(action, row, selfId).some((grant) => grant.accesses.includes(ACCESS[access]!));
+    return bank.locate(action, id, selfId).some((grant) => grant.accesses.includes(ACCESS[access]!));
   };
 
   const textValue = (action: TextAction, args: readonly unknown[]): string | null => {
@@ -95,9 +94,9 @@ function rowOf(action: Action, args: readonly unknown[]): [string | null, string
     return [null, []];
   }
   const [id, ...selfId] = args;
-  if (id === undefined) throw new TypeError(`TypeAuth: ${describe(action)} is checked for one row. Pass the row's id${action.type === 'text' ? '' : ', or null for the "Unassigned" row'}.`);
+  if (id === undefined) throw new TypeError(`TypeAuth: ${describe(action)} is checked for one row. Pass the row's id, or null for the "Unassigned" row.`);
   if (id !== null && typeof id !== 'string') throw new TypeError('TypeAuth: a row id is a string.');
-  return [id, selfIdsOf(selfId)];
+  return [id ?? EMPTY_OR_NULL_KEY, selfIdsOf(selfId)];
 }
 
 // A user can have no company or department of their own: an empty self id stands for no row.

@@ -170,7 +170,7 @@ namespace ShiftSoftware.TypeAuth.Core
         /// <inheritdoc cref="ITypeAuthService.AccessValue(DynamicTextAction, string, string[])"/>
         public string? AccessValue(DynamicTextAction action, string? Id, params string[]? selfId)
         {
-            return GetTextAccessValue(action, action, Id, selfId);
+            return GetTextAccessValue(action, action, Id ?? EmptyOrNullKey, selfId);
         }
 
         /// <inheritdoc cref="ITypeAuthService.AccessValue(DynamicDecimalAction, string, string[])"/>

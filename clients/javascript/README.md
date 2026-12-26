@@ -158,8 +158,7 @@ typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 15, '7');    // the value
 ```
 
 - Leaving the id out, or passing `undefined`, throws a `TypeError`.
-- `null` is the "Unassigned" row in the `can` calls only. `accessValue` and `covers` with `null` read only what the user
-  has on every row, as in C#.
+- `null` is the "Unassigned" row, as in C# since TypeAuth 2.0.8.
 - `can(action, access)` without an id is allowed, as in C#: it asks whether the user has that access to every row.
 - An action that is not dynamic takes no id. Passing one throws a `TypeError`. (C#'s `Can` ignores it.)
 - A self id that is `null` or `undefined`, for a user with no department, stands for no row.

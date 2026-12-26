@@ -532,8 +532,8 @@ public class TypeAuthJsTests
                 {
                     yield return (id, Array.Empty<string>());
 
-                    if (dynamic && selfListed && id != null)
-                        yield return (id, new[] { "other", id });
+                    if (dynamic && selfListed)
+                        yield return (id, id == null ? new[] { "other" } : new[] { "other", id });
                 }
             }
 

@@ -441,6 +441,21 @@ namespace ShiftSoftware.TypeAuth.Tests.ERP
             Assert.AreEqual("85", typeAuth.AccessValue(DataLevel.DiscountByDepartment, "_4", "_4"));
         }
 
+        [TestMethod("Null ID reads the value of the unassigned row")]
+        [DataRow("""{"DataLevel":{"DiscountByDepartmentDecimal":{"_1":10,"_shift_software_type_auth_core_empty_or_null":5}}}""", 5)]
+        [DataRow("""{"DataLevel":{"DiscountByDepartmentDecimal":{"_1":10}}}""", 0)]
+        [DataRow("""{"DataLevel":{"DiscountByDepartmentDecimal":3}}""", 0)]
+        [DataRow("""{"DataLevel":{"DiscountByDepartmentDecimal":["m"]}}""", 100)]
+        public void NullIdReadsTheValueOfTheUnassignedRow(string accessTree, int expected)
+        {
+            var typeAuth = new TypeAuthContextBuilder().AddAccessTree(accessTree).AddActionTree<DataLevel>().Build();
+            var action = DataLevel.DiscountByDepartmentDecimal;
+
+            Assert.AreEqual(expected, typeAuth.AccessValue(action, null));
+            Assert.AreEqual(expected, typeAuth.AccessValue(action, TypeAuthContext.EmptyOrNullKey));
+            Assert.AreEqual(expected >= 5, typeAuth.Covers(action, "5", null));
+        }
+
         [TestMethod("Decimal Action")]
         public void DecimalAction()
         {

@@ -56,14 +56,14 @@ test('refuses a dynamic action without a row id', () => {
   assert.equal(typeAuth.canRead(DataLevel.Departments, null), true);
 });
 
-test('null reads the unassigned row in the can calls, and not in accessValue and covers, as in C#', () => {
+test('null reads the unassigned row in every call, as in C#', () => {
   const tree = JSON.stringify({ DataLevel: { Cities: { [UNASSIGNED]: ['m'] }, DiscountByDepartmentDecimal: { [UNASSIGNED]: '10' } } });
   const typeAuth = createTypeAuth(tree, actionTrees);
 
   assert.equal(typeAuth.canAccess(DataLevel.Cities, null), true);
-  assert.equal(typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal, null), 0);
-  assert.equal(typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 5, null), false);
-  assert.throws(() => typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal), (error) => !error.message.includes('null'));
+  assert.equal(typeAuth.accessValue(DataLevel.DiscountByDepartmentDecimal, null), 10);
+  assert.equal(typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 5, null), true);
+  assert.equal(typeAuth.covers(DataLevel.DiscountByDepartmentDecimal, 11, null), false);
 });
 
 test('can without a row id asks about every row, as in C#', () => {

@@ -184,7 +184,7 @@ const typeAuth = createTypeAuth(user.accessTrees, actionTrees);</code></pre></di
 &lt;button disabled={!isAllowed}&gt;Apply&lt;/button&gt;</code></pre></div>
 
   <h3 id="One-row">One row</h3>
-  <p>Some actions have rows, such as departments. Pass the row's id. In the <code>can</code> functions, <code>null</code> means records that belong to no row.</p>
+  <p>Some actions have rows, such as departments. Pass the row's id. <code>null</code> means records that belong to no row.</p>
   <div class="block"><pre><code>const canEdit = typeAuth.canWrite(DataLevel.Departments, '7');
 
 {canEdit &amp;&amp; &lt;button&gt;Edit&lt;/button&gt;}</code></pre></div>
