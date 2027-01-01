@@ -73,4 +73,4 @@ The address needs a free name: delete an older DNS record of `typeauth` before t
 
 ## Pictures
 
-A sharp screen has 2 or 3 pixels for each point. So a picture needs at least twice the width that it has on the page. Take screenshots at a scale of 2 or 3, and save them as lossless WebP. Do not cut a picture out of a video.
+Draw a screen in HTML, as `layouts/_partials/setup-screen.html` and the cover in `static/assets/js/video.js` do. A picture is always less sharp than the text around it. When you need a picture, give it at least twice the width that it has on the page, and save it as lossless WebP.

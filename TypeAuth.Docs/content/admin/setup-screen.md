@@ -6,9 +6,9 @@ weight: 3
 
 The action tree has everything that a setup screen needs: the groups, the names for people and the type of each action. So you write the screen one time. A new permission in C# shows up in it by itself.
 
-![A setup screen: a list of actions with tick boxes for read, write and delete, a number field for the maximum discount, and the warehouses as rows](../assets/images/setup-screen.webp)
+{{< setup-screen >}}
 
-*The setup screen of our identity dashboard, with the shop of these docs.*
+*A setup screen for the shop of these docs, in the style of our identity dashboard.*
 
 ## The parts
 

@@ -1,0 +1,32 @@
+{{- /* The setup screen, drawn in HTML: a picture would be less sharp than the text around it. It follows the setup screen of our identity dashboard. */ -}}
+{{- $icons := dict
+  "group" `<path d="M3 6a2 2 0 0 1 2-2h4.500l2 2H19a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/>`
+  "letters" `<path d="M3 7l2 2 3.500-3.500M3 16l2 2 3.500-3.500M12 8h9M12 17h9" fill="none" stroke="currentColor" stroke-width="2"/>`
+  "yes" `<rect x="2" y="7" width="20" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.500" cy="12" r="3" fill="currentColor"/>`
+  "value" `<path d="M3 6h11M8.500 6v13M13 11h8M17 11v8" fill="none" stroke="currentColor" stroke-width="2.800"/>` -}}
+{{- $rows := slice
+  (dict "level" 0 "type" "group" "name" "Shop" "has" "mdwr" "on" "")
+  (dict "level" 1 "type" "letters" "name" "Invoices" "has" "dwr" "on" "wr")
+  (dict "level" 1 "type" "letters" "name" "Orders" "has" "wr" "on" "wr")
+  (dict "level" 1 "type" "yes" "name" "See cost price")
+  (dict "level" 1 "type" "value" "name" "Maximum discount" "value" "10")
+  (dict "level" 0 "type" "group" "name" "Shop data" "has" "mdwr" "on" "")
+  (dict "level" 1 "type" "group" "name" "Warehouses" "has" "mdwr" "on" "")
+  (dict "level" 2 "type" "letters" "name" "Main warehouse" "has" "dwr" "on" "wr")
+  (dict "level" 2 "type" "letters" "name" "North warehouse" "has" "dwr" "on" "r") -}}
+{{- $names := dict "m" "Max" "d" "Delete" "w" "Write" "r" "Read" -}}
+<span class="setup" role="img" aria-label="A setup screen: a list of actions with tick boxes for read, write and delete, a number field for the maximum discount, and the warehouses as rows">
+  <span class="setup__in">
+    <span class="setup__head"><svg viewBox="0 0 24 24"><path d="M5 10h14a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a1 1 0 0 1 1-1z" fill="currentColor"/><path d="M8 10V6.500a4 4 0 0 1 7.800-1.200" fill="none" stroke="currentColor" stroke-width="2.200"/></svg>Actions</span>
+    {{- range $row := $rows }}
+    <span class="setup__row setup__row--{{ .type }}" style="--level:{{ .level }}">
+      <span class="setup__name"><svg viewBox="0 0 24 24">{{ index $icons .type | safeHTML }}</svg>{{ .name }}</span>
+      {{- with .has }}{{ range split . "" }}
+      <span class="setup__letter setup__letter--{{ . }}{{ if in $row.on . }} is-on{{ end }}"><i></i>{{ index $names . }}</span>
+      {{- end }}{{ end }}
+      {{- if eq .type "yes" }}<span class="setup__letter setup__letter--m"><i></i></span>{{ end }}
+      {{- with .value }}<span class="setup__value">{{ . }}</span>{{ end }}
+    </span>
+    {{- end }}
+  </span>
+</span>

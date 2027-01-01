@@ -22,13 +22,22 @@ const chapters = [
   ]],
 ];
 
-const root = new URL('..', document.currentScript.src);
 const time = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 for (const host of document.querySelectorAll('.ta-video[data-video]')) {
   const { video, title } = host.dataset;
   host.innerHTML = `
-    <div class="ta-video__frame" style="background-image:url('${new URL('images/video-poster.webp', root)}')">
+    <div class="ta-video__frame">
+      <div class="ta-cover" aria-hidden="true">
+        <div class="ta-cover__window">
+          <div class="ta-cover__head"><i></i><i></i><i></i>shop</div>
+          <div class="ta-cover__title">Invoice 1042</div>
+          <div class="ta-cover__facts"><span>Customer</span><span>Omar</span><span>Items</span><span>3</span><span>Status</span><span>Paid</span></div>
+          <div class="ta-cover__delete">Delete</div>
+          <svg viewBox="0 0 24 32"><path d="M2 2v24l6-5.500 4.500 9 5-2.500-4.500-8.500 8.500-.500z" fill="#fff" stroke="#111" stroke-width="2.200" stroke-linejoin="round"/></svg>
+        </div>
+        <p>Can this user delete this invoice?</p>
+      </div>
       <button type="button" class="ta-video__play" aria-label="Play the video: ${title}, 6 minutes and 10 seconds">
         <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15a1 1 0 0 0 1.500.870l12.500-7.500a1 1 0 0 0 0-1.740L8.500 3.630A1 1 0 0 0 7 4.500z"/></svg>Play · 6:10</span>
       </button>
