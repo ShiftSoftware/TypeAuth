@@ -44,7 +44,10 @@ The code skips the filter when the list of ids is empty. An empty list means **n
 
 ## The buttons are missing right after sign-in in Blazor
 
-Your provider must load the token first, and then call `NotifyAuthenticationStateChanged`. See [after a sign-in](../platforms/blazor.md#after-a-sign-in).
+1. **Does the component use the sign-in state?** Blazor does not draw it again without that.
+2. **Does your provider load the token first?** It must call `NotifyAuthenticationStateChanged` after that.
+
+See [after a sign-in](../platforms/blazor.md#after-a-sign-in).
 
 ## `TextAction` does not build after the move to 2.0
 

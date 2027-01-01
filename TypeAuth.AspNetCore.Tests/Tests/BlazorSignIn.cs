@@ -18,7 +18,7 @@ public class BlazorSignIn
 {
     private const string CanSave = """{ "ShopActions": { "Invoices": ["r", "w"] } }""";
 
-    /// <summary>The ways to give the sign-in state to the pages. Each one draws the pages again after a sign-in.</summary>
+    /// <summary>The ways to give the sign-in state to the pages. Each one draws a page that uses the state again after a sign-in.</summary>
     public enum App { Component, ServiceBeforeTypeAuth, ServiceAfterTypeAuth, PageAfterSignIn }
 
     [Theory]
@@ -79,6 +79,61 @@ public class BlazorSignIn
         state.Change(CanSave);
 
         Assert.Equal(["first True", "second True", "third True"], heard);
+    }
+
+    [Theory]
+    [InlineData(App.Component)]
+    [InlineData(App.ServiceBeforeTypeAuth)]
+    [InlineData(App.ServiceAfterTypeAuth)]
+    public async Task ABrokenSignInAllowsNothingAndThePageShowsIt(App app)
+    {
+        await using var screen = await Screen.Open(app, accessTrees: CanSave);
+        Assert.Equal("Save", screen.Text);
+
+        // The provider gets the error, as with each other listener that fails.
+        await Assert.ThrowsAnyAsync<Exception>(() => screen.SignIn(CanSave, "not JSON"));
+        Assert.Equal("No button", screen.Text);
+
+        await screen.SignIn(CanSave);
+        Assert.Equal("Save", screen.Text);
+    }
+
+    [Fact]
+    public async Task ASignOutOnAnotherThreadCounts()
+    {
+        // On a server, a check in the background can sign a user out.
+        await using var screen = await Screen.Open(App.Component, accessTrees: CanSave);
+
+        await Task.Run(screen.SignOutOutsideTheRenderer);
+
+        Assert.Equal("No button", screen.Text);
+    }
+
+    [Fact]
+    public async Task AListenerThatAnotherThreadAddsIsNotLost()
+    {
+        await using var services = Services(App.Component).BuildServiceProvider();
+
+        for (var round = 0; round < 5_000; round++)
+        {
+            await using var scope = services.CreateAsyncScope();
+            var state = (SignInState)scope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>();
+            var heard = 0;
+            using var start = new Barrier(2);
+            var other = Task.Run(() =>
+            {
+                start.SignalAndWait();
+                for (var i = 0; i < 20; i++)
+                    state.AuthenticationStateChanged += _ => heard++;
+            });
+
+            start.SignalAndWait();
+            scope.ServiceProvider.GetRequiredService<ITypeAuthService>();
+            await other;
+            state.Change();
+
+            Assert.Equal(20, heard);
+        }
     }
 
     [Fact]
@@ -168,6 +223,8 @@ public class BlazorSignIn
         /// <summary>Signs in with these access trees. No access tree is a sign-out.</summary>
         public Task SignIn(params string[] accessTrees) =>
             renderer.Dispatcher.InvokeAsync(() => ((SignInState)scope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>()).Change(accessTrees));
+
+        public void SignOutOutsideTheRenderer() => ((SignInState)scope.ServiceProvider.GetRequiredService<AuthenticationStateProvider>()).Change();
 
         public async ValueTask DisposeAsync()
         {

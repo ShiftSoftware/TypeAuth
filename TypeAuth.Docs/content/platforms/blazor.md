@@ -51,7 +51,23 @@ Hide a thing that the user never needs. Disable a thing that they know from a co
 
 ## After a sign-in
 
-TypeAuth reads the claims again when your provider calls `NotifyAuthenticationStateChanged`. The pages inside `CascadingAuthenticationState` then draw themselves with the new permissions.
+TypeAuth reads the claims again when your provider calls `NotifyAuthenticationStateChanged`. Blazor then draws each component that uses the sign-in state. So ask for that state in a page or a menu that stays on the screen during a sign-in:
+
+```razor {title="NavMenu.razor"}
+@inject ITypeAuthService TypeAuth
+
+@if (TypeAuth.CanRead(ShopActions.Invoices))
+{
+    <a href="invoices">Invoices</a>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? SignIn { get; set; }
+}
+```
+
+The state comes from `<CascadingAuthenticationState>` in `App.razor`, or from `AddCascadingAuthenticationState()`.
 
 TypeAuth does not wait for `GetAuthenticationStateAsync`. Load the token first, then change the state and notify. Your provider returns a finished task:
 
