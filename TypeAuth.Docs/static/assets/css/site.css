@@ -297,6 +297,7 @@ blockquote p:last-child, .note > :last-child { margin-bottom: 0; }
 .ta-video__list button[aria-current="true"] time { color: #111; }
 .ta-video__note { grid-column: 1 / -1; color: var(--ta-muted); font-size: .62rem; margin: 0 !important; }
 @media (max-width: 59.9em) { .ta-video { grid-template-columns: 1fr; } }
+@media (max-width: 30em) { .ta-video__play span { font-size: .62rem; padding: .4rem .8rem .4rem .7rem; gap: .35rem; } .ta-video__play svg { width: .8rem; height: .8rem; } }
 
 /* ---- The playground ---- */
 
