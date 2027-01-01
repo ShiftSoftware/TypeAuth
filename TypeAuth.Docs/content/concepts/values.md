@@ -9,7 +9,8 @@ Some permissions are not a yes or a no. "How much discount can this cashier give
 ## Numbers
 
 ```csharp
-public static readonly DecimalAction MaxDiscount = new("Maximum discount", "In percent", 0, 100);
+public static readonly DecimalAction MaxDiscount =
+    new("Maximum discount", "In percent", 0, 100);
 ```
 
 The two numbers are the **minimum** and the **maximum**:

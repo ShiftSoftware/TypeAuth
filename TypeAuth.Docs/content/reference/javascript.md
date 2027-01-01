@@ -93,10 +93,10 @@ Every check above takes the id of a row after its other arguments. After that co
 ```ts
 typeAuth.canWrite(ShopData.Warehouses, '7');
 typeAuth.canWrite(ShopData.Warehouses, '7', user.warehouseId);
-typeAuth.canWrite(ShopData.Warehouses, null);                     // the unassigned row
+typeAuth.canWrite(ShopData.Warehouses, null);             // the unassigned row
 typeAuth.can(ShopData.Warehouses, 'w', '7');
 typeAuth.accessValue(ShopData.DiscountByWarehouse, '7');
-typeAuth.covers(ShopData.DiscountByWarehouse, 15, '7');           // the value, then the row
+typeAuth.covers(ShopData.DiscountByWarehouse, 15, '7');      // the value, then the row
 ```
 
 | The id | What happens |
@@ -124,7 +124,8 @@ const visible = orders.filter((order) => readable.hasAccessTo(order.warehouseId)
 The rows with the access that you choose.
 
 ```ts
-const drawers = typeAuth.getAccessibleItems(ShopData.CashDrawers, (access) => access === 'm');
+const drawers = typeAuth.getAccessibleItems(
+  ShopData.CashDrawers, (access) => access === 'm');
 ```
 
 ### getAccessibleItemsByAccess

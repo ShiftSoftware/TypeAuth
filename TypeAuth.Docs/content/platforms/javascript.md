@@ -40,7 +40,10 @@ It is one text for a user with one role, and a list for a user with several. `cr
 {{< tabs >}}
 {{< tab "React" >}}
 ```tsx
-const typeAuth = useMemo(() => createTypeAuth(user.accessTrees, actionTrees), [user.accessTrees]);
+const typeAuth = useMemo(
+  () => createTypeAuth(user.accessTrees, actionTrees),
+  [user.accessTrees]
+);
 
 return (
   <>
@@ -111,7 +114,8 @@ Import it from jsDelivr, and load the exported JSON:
 
 ```html
 <script type="module">
-  import { createTypeAuth } from 'https://cdn.jsdelivr.net/npm/@shift-software/typeauth-js@0.3.0/dist/index.js';
+  import { createTypeAuth } from
+    'https://cdn.jsdelivr.net/npm/@shift-software/typeauth-js@0.3.0/dist/index.js';
 
   const actionTrees = await (await fetch('/action-trees.json')).json();
   const typeAuth = createTypeAuth(user.accessTrees, actionTrees);

@@ -189,6 +189,8 @@ blockquote p:last-child, .note > :last-child { margin-bottom: 0; }
 .cards b { display: block; font-size: .85rem; }
 .lost { padding-top: 6rem; }
 
+/* A small laptop: smaller code, so that a line of 90 letters fits */
+@media (min-width: 56em) and (max-width: 88em) { .code pre, .live > pre { font-size: .595rem; } }
 @media (max-width: 76em) { .page { grid-template-columns: 11rem minmax(0, 1fr); } .toc { display: none; } }
 @media (max-width: 56em) {
   .top__menu { display: grid; margin-left: -.4rem; }

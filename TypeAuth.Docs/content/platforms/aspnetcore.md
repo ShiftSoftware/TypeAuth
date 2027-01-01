@@ -74,7 +74,8 @@ Use this way for every [action with rows](../concepts/rows.md). The attribute an
 A library can add its action tree and leave your `AddTypeAuth` call as it is:
 
 ```csharp
-services.Configure<TypeAuthAspNetCoreOptions>(options => options.AddActionTree<LibraryActions>());
+services.Configure<TypeAuthAspNetCoreOptions>(
+    options => options.AddActionTree<LibraryActions>());
 ```
 
 Registering the same tree twice does no harm.

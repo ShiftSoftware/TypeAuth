@@ -29,7 +29,8 @@ Add the package to the project that holds your action trees, and say where the f
 </PropertyGroup>
 
 <ItemGroup>
-  <PackageReference Include="ShiftSoftware.TypeAuth.ActionTreeExport" Version="2.0.9" PrivateAssets="all" />
+  <PackageReference Include="ShiftSoftware.TypeAuth.ActionTreeExport" Version="2.0.9"
+                    PrivateAssets="all" />
 </ItemGroup>
 ```
 

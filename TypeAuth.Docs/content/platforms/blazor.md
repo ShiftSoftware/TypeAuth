@@ -49,7 +49,8 @@ TypeAuth reads the access trees from the claims of your `AuthenticationStateProv
 It is the same `ITypeAuthService` as in the API, with the same answers. [Rows](../concepts/rows.md) and [values](../concepts/values.md) work the same way:
 
 ```razor
-<MudNumericField @bind-Value="discount" Max="@TypeAuth.AccessValue(ShopActions.MaxDiscount)" />
+<MudNumericField @bind-Value="discount"
+                 Max="@TypeAuth.AccessValue(ShopActions.MaxDiscount)" />
 ```
 
 Hide a thing that the user never needs. Disable a thing that they know from a colleague, so that they can see that it exists.
@@ -63,7 +64,8 @@ TypeAuth reads the claims again when your provider calls `NotifyAuthenticationSt
 **Return the state from memory.** TypeAuth does not wait for `GetAuthenticationStateAsync`. Your provider must return a finished task:
 
 ```csharp
-public override Task<AuthenticationState> GetAuthenticationStateAsync() => Task.FromResult(current);
+public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+    Task.FromResult(current);
 ```
 
 Load the token first, then change `current` and notify.

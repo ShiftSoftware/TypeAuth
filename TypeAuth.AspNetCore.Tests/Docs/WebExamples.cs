@@ -32,7 +32,8 @@ public class WebExamples
     public sealed record Role(string Name, string AccessTree);
 
     #region token
-    static string CreateToken(string userId, IEnumerable<Role> roles, SigningCredentials credentials)
+    static string CreateToken(
+        string userId, IEnumerable<Role> roles, SigningCredentials credentials)
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId) };
 
@@ -258,7 +259,9 @@ public class OrdersController(ITypeAuthService typeAuth) : ControllerBase
     {
         var readable = typeAuth.GetReadableItems(ShopData.Warehouses);
 
-        return Db.Orders.WhereAccessible(readable, long.Parse, x => x.WarehouseId).ToList();
+        return Db.Orders
+            .WhereAccessible(readable, long.Parse, x => x.WarehouseId)
+            .ToList();
     }
 
     [HttpPost]

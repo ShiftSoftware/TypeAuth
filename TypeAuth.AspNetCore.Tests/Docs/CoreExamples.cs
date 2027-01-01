@@ -34,7 +34,7 @@ public class CoreExamples
         // 3. Ask.
         bool canSave = typeAuth.CanWrite(ShopActions.Invoices);        // true
         bool canDelete = typeAuth.CanDelete(ShopActions.Invoices);     // false
-        bool canSeeReports = typeAuth.CanRead(ShopActions.Reports);    // false, it is not in the access tree
+        bool canSeeReports = typeAuth.CanRead(ShopActions.Reports);    // false, not in the tree
         decimal? discount = typeAuth.AccessValue(ShopActions.MaxDiscount);   // 10
         #endregion
 
@@ -77,8 +77,8 @@ public class CoreExamples
         Assert.Equal("08:00-16:00", typeAuth.AccessValue(ShopActions.WorkingHours));
 
         #region can
-        typeAuth.Can(ShopActions.Invoices, Access.Write);          // the same as CanWrite(ShopActions.Invoices)
-        typeAuth.Can(ShopActions.SeeCostPrice, Access.Maximum);    // the same as CanAccess(ShopActions.SeeCostPrice)
+        typeAuth.Can(ShopActions.Invoices, Access.Write);          // the same as CanWrite
+        typeAuth.Can(ShopActions.SeeCostPrice, Access.Maximum);    // the same as CanAccess
         #endregion
 
         Assert.True(typeAuth.Can(ShopActions.Invoices, Access.Write));
@@ -296,9 +296,9 @@ public class CoreExamples
         #region self
         var myWarehouse = "5";   // from the user's own record or token
 
-        typeAuth.CanWrite(ShopData.Warehouses, "5", myWarehouse);    // true, it is the user's own
+        typeAuth.CanWrite(ShopData.Warehouses, "5", myWarehouse);    // true, the user's own
         typeAuth.CanWrite(ShopData.Warehouses, "6", myWarehouse);    // false
-        typeAuth.CanRead(ShopData.Warehouses, null);                 // true, a record without a warehouse
+        typeAuth.CanRead(ShopData.Warehouses, null);                 // true, no warehouse
         #endregion
 
         Assert.True(typeAuth.CanWrite(ShopData.Warehouses, "5", myWarehouse));
@@ -354,12 +354,12 @@ public class CoreExamples
         var typeAuth = Context("""{ "ShopData": { "DiscountByWarehouse": { "1": 15, "3": 5 } } }""");
 
         #region row-value
-        decimal? inWarehouse1 = typeAuth.AccessValue(ShopData.DiscountByWarehouse, "1");    // 15
-        decimal? inWarehouse2 = typeAuth.AccessValue(ShopData.DiscountByWarehouse, "2");    // 0, the minimum
+        decimal? first = typeAuth.AccessValue(ShopData.DiscountByWarehouse, "1");     // 15
+        decimal? second = typeAuth.AccessValue(ShopData.DiscountByWarehouse, "2");    // 0
         #endregion
 
-        Assert.Equal(15, inWarehouse1);
-        Assert.Equal(0, inWarehouse2);
+        Assert.Equal(15, first);
+        Assert.Equal(0, second);
     }
 
     #region rules
@@ -371,14 +371,16 @@ public class CoreExamples
         // One value wins: the higher level.
         public static readonly TextAction ExportLevel = new(
             "Export level",
-            TextCombine.Pick((a, b) => Array.IndexOf(Levels, a) >= Array.IndexOf(Levels, b) ? a : b),
+            TextCombine.Pick((a, b) =>
+                Array.IndexOf(Levels, a) >= Array.IndexOf(Levels, b) ? a : b),
             minimumAccess: "none",
             maximumAccess: "high");
 
         // A list: a folder covers itself and everything in it.
         public static readonly TextAction Folders = new(
             "Folders",
-            TextCombine.List(";", (held, entry) => held == entry || entry.StartsWith(held + "/", StringComparison.Ordinal)),
+            TextCombine.List(";", (held, entry) =>
+                held == entry || entry.StartsWith(held + "/", StringComparison.Ordinal)),
             maximumAccess: "/");
     }
     #endregion
@@ -428,7 +430,8 @@ public class CoreExamples
     [Fact]
     public void The_order_of_the_roles_does_not_matter()
     {
-        TextCombineAssert.OrderIndependent(LimitActions.ExportLevel, "low", "high", "none", null);
+        TextCombineAssert.OrderIndependent(
+            LimitActions.ExportLevel, "low", "high", "none", null);
     }
     #endregion
 
@@ -445,7 +448,7 @@ public class CoreExamples
 
         role.ToggleAccess(ShopActions.Invoices, Access.Write);              // on
         role.ToggleAccess(ShopData.Warehouses, Access.Read, "3");           // on, for one row
-        role.SetAccessValue(ShopActions.MaxDiscount, "40", maximumValue: "25");   // 25: no more than the maximum
+        role.SetAccessValue(ShopActions.MaxDiscount, "40", maximumValue: "25");   // 25, not 40
 
         string json = role.GenerateAccessTree(manager);
         #endregion
@@ -586,7 +589,7 @@ public class CoreExamples
             addEmptyOrNull: true);
 
         var typeAuth = new TypeAuthContext("{}", typeof(ShopData));
-        // The node "ShopData.CashDrawers" now has the children Self, Unassigned, Front and Back office.
+        // "ShopData.CashDrawers" now has the children Self, Unassigned, Front and Back office.
         #endregion
 
         Assert.Equal(new[] { "Self", "Unassigned", "Front", "Back office" }, typeAuth.FindActionTreeNode("ShopData.CashDrawers")!.ActionTreeItems.Select(x => x.DisplayName));
@@ -619,7 +622,8 @@ public class CoreExamples
         // A value above the maximum of the person who edits is locked for them.
         var role = Context("""{ "ShopActions": { "MaxDiscount": 50 } }""");
         #region can-change
-        bool canChange = role.CanChangeAccessValue(ShopActions.MaxDiscount, maximumValue: "25");    // false, the role has 50
+        // false, the role has 50
+        bool canChange = role.CanChangeAccessValue(ShopActions.MaxDiscount, maximumValue: "25");
         #endregion
         Assert.False(canChange);
 

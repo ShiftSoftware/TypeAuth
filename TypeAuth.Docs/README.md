@@ -62,7 +62,15 @@ The settings are in `wrangler.jsonc`. In Cloudflare, the Worker `typeauth-docs` 
 
 | Setting | Value |
 |---|---|
+| Worker name | `typeauth-docs`, the same as in `wrangler.jsonc` |
 | Root directory | `TypeAuth.Docs` |
+| Build command | Empty. `wrangler.jsonc` has the command, and the deploy command runs it |
 | Production branch | `master` |
 | Build variable | `HUGO_VERSION` = `0.172.1` |
 | Build watch paths | `TypeAuth.Docs/*`, `TypeAuth.AspNetCore.Tests/Docs/*`, `clients/javascript/test/unit/docs.test.js` |
+
+The address needs a free name: delete an older DNS record of `typeauth` before the first publish.
+
+## Pictures
+
+A sharp screen has 2 or 3 pixels for each point. So a picture needs at least twice the width that it has on the page. Take screenshots at a scale of 2 or 3, and save them as lossless WebP. Do not cut a picture out of a video.

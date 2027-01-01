@@ -41,7 +41,8 @@ Test three callers for each endpoint: nobody (401), a user without the permissio
 ## A JavaScript test
 
 ```ts
-const typeAuth = createTypeAuth('{"ShopActions":{"Invoices":["r"]}}', actionTrees, { unitTest: true });
+const user = '{"ShopActions":{"Invoices":["r"]}}';
+const typeAuth = createTypeAuth(user, actionTrees, { unitTest: true });
 ```
 
 `unitTest` lets it run in Node. Never use it in an app.

@@ -44,7 +44,8 @@ test('rows', () => {
   typeAuth.canRead(ShopData.Warehouses, '2');     // false, it is not in the list
 
   const readable = typeAuth.getReadableItems(ShopData.Warehouses);
-  const visible = orders.filter((order) => readable.hasAccessTo(order.warehouseId));    // orders 1 and 3
+  // Orders 1 and 3
+  const visible = orders.filter((order) => readable.hasAccessTo(order.warehouseId));
   // #endregion
 
   assert.equal(typeAuth.canRead(ShopData.Warehouses, '1'), true);
@@ -75,7 +76,9 @@ test('a rule written in C# needs the same rule in JavaScript', () => {
 
   const typeAuth = createTypeAuth(user.accessTrees, trees, {
     rules: {
-      'LimitActions.ExportLevel': { winner: (a, b) => (levels.indexOf(a) >= levels.indexOf(b) ? a : b) }
+      'LimitActions.ExportLevel': {
+        winner: (a, b) => (levels.indexOf(a) >= levels.indexOf(b) ? a : b)
+      }
     }
   });
   // #endregion
