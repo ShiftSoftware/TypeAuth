@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "trees": [
+    {
+      "kind": "tree",
+      "id": "ShopActions",
+      "path": "ShopActions",
+      "name": "Shop",
+      "description": "What people can do in the shop",
+      "items": [
+        {
+          "kind": "tree",
+          "id": "Stock",
+          "path": "ShopActions.Stock",
+          "name": "Stock",
+          "description": "What people can do in the stock",
+          "items": [
+            {
+              "kind": "action",
+              "id": "Counts",
+              "path": "ShopActions.Stock.Counts",
+              "name": "Stock counts",
+              "description": null,
+              "type": "readWrite",
+              "dynamic": false
+            }
+          ]
+        },
+        {
+          "kind": "action",
+          "id": "Invoices",
+          "path": "ShopActions.Invoices",
+          "name": "Invoices",
+          "description": null,
+          "type": "readWriteDelete",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "Orders",
+          "path": "ShopActions.Orders",
+          "name": "Orders",
+          "description": null,
+          "type": "readWrite",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "Reports",
+          "path": "ShopActions.Reports",
+          "name": "Reports",
+          "description": null,
+          "type": "read",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "SeeCostPrice",
+          "path": "ShopActions.SeeCostPrice",
+          "name": "See cost price",
+          "description": null,
+          "type": "boolean",
+          "dynamic": false
+        },
+        {
+          "kind": "action",
+          "id": "MaxDiscount",
+          "path": "ShopActions.MaxDiscount",
+          "name": "Maximum discount",
+          "description": "In percent",
+          "type": "text",
+          "dynamic": false,
+          "decimal": true,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "maxDecimal"
+          }
+        },
+        {
+          "kind": "action",
+          "id": "WorkingHours",
+          "path": "ShopActions.WorkingHours",
+          "name": "Working hours",
+          "description": null,
+          "type": "text",
+          "dynamic": false,
+          "decimal": false,
+          "minimum": null,
+          "maximum": "00:00-24:00",
+          "combine": {
+            "rule": "unionList",
+            "separator": ", "
+          }
+        }
+      ]
+    },
+    {
+      "kind": "tree",
+      "id": "ShopData",
+      "path": "ShopData",
+      "name": "Shop data",
+      "description": "Which rows people can reach",
+      "items": [
+        {
+          "kind": "action",
+          "id": "Warehouses",
+          "path": "ShopData.Warehouses",
+          "name": "Warehouses",
+          "description": null,
+          "type": "readWriteDelete",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "CashDrawers",
+          "path": "ShopData.CashDrawers",
+          "name": "Cash drawers",
+          "description": null,
+          "type": "boolean",
+          "dynamic": true
+        },
+        {
+          "kind": "action",
+          "id": "DiscountByWarehouse",
+          "path": "ShopData.DiscountByWarehouse",
+          "name": "Discount by warehouse",
+          "description": "In percent",
+          "type": "text",
+          "dynamic": true,
+          "decimal": true,
+          "minimum": "0",
+          "maximum": "100",
+          "combine": {
+            "rule": "maxDecimal"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Puts the docs site (TypeAuth.Docs) on GitHub Pages.
+name: docs
+on:
+  push:
+    tags:
+      - release-docs-*
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r TypeAuth.Docs/requirements.txt
+      - run: mkdocs gh-deploy --strict --force --config-file TypeAuth.Docs/mkdocs.yml

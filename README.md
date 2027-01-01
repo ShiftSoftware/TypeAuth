@@ -1,6 +1,15 @@
 # TypeAuth
 
-Type-safe authorization for .NET, part of the Shift Framework.
+Type-safe authorization for .NET and JavaScript, part of the Shift Framework.
+
+```csharp
+if (typeAuth.CanDelete(ShopActions.Invoices))
+    DeleteInvoice();
+```
+
+- **Docs:** https://typeauth.shift.software (source: [TypeAuth.Docs](TypeAuth.Docs))
+- **Video, 6 minutes:** https://youtu.be/-rbmpdyAP2U
+- **JavaScript:** [@shift-software/typeauth-js](clients/javascript)
 
 ## Licence and ownership
 
