@@ -44,7 +44,7 @@ The code skips the filter when the list of ids is empty. An empty list means **n
 
 ## The buttons are missing right after sign-in in Blazor
 
-Start TypeAuth before the first page. See [after a sign-in](../platforms/blazor.md#after-a-sign-in).
+Your provider must load the token first, and then call `NotifyAuthenticationStateChanged`. See [after a sign-in](../platforms/blazor.md#after-a-sign-in).
 
 ## `TextAction` does not build after the move to 2.0
 

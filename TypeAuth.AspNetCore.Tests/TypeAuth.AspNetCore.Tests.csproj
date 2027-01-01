@@ -25,6 +25,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\TypeAuth.AspNetCore.Sample\TypeAuth.AspNetCore.Sample.csproj" />
+		<ProjectReference Include="..\TypeAuth.Blazor\TypeAuth.Blazor.csproj" />
 	</ItemGroup>
 
 </Project>
