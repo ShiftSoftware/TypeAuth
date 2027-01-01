@@ -1,0 +1,7 @@
+{{- /* A piece of code with its colours, a name and a copy button. */ -}}
+{{- $language := .language | default "text" -}}
+{{- if in (slice "razor" "svelte") $language -}}{{- $language = "html" -}}{{- end -}}
+<div class="code">
+{{- with .title }}<div class="code__title">{{ . }}</div>{{ end -}}
+{{- transform.Highlight .code $language -}}
+<button type="button" class="code__copy" data-copy-code>Copy</button></div>

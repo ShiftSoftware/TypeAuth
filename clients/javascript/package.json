@@ -8,7 +8,7 @@
     "url": "git+https://github.com/ShiftSoftware/TypeAuth.git",
     "directory": "clients/javascript"
   },
-  "homepage": "https://github.com/ShiftSoftware/TypeAuth/tree/master/clients/javascript#readme",
+  "homepage": "https://typeauth.shift.software/platforms/javascript/",
   "bugs": {
     "url": "https://github.com/ShiftSoftware/TypeAuth/issues"
   },

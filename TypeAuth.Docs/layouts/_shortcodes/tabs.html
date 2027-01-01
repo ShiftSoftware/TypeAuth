@@ -1,0 +1,6 @@
+{{- /* site.js remembers the choice, and uses it on every page. */ -}}
+{{- with .Inner }}{{ end -}}
+<div class="tabs" data-tabs>
+<div class="tabs__names" role="tablist">{{ range $i, $tab := .Store.Get "tabs" }}<button type="button" role="tab" aria-selected="{{ eq $i 0 }}">{{ $tab.name }}</button>{{ end }}</div>
+{{ range $i, $tab := .Store.Get "tabs" }}<div role="tabpanel" aria-label="{{ $tab.name }}"{{ if $i }} hidden{{ end }}>{{ $tab.body }}</div>{{ end }}
+</div>

@@ -1,0 +1,46 @@
+---
+title: Build a setup screen
+description: Build a screen from your action trees, where an administrator gives access.
+weight: 3
+---
+
+The action tree has everything that a setup screen needs: the groups, the names for people and the type of each action. So you write the screen one time. A new permission in C# shows up in it by itself.
+
+{{< setup-screen >}}
+
+*A setup screen for the shop of these docs, in the style of our identity dashboard.*
+
+## The parts
+
+1. **Make a context** of the access tree that you edit, and one of the person who edits.
+2. **Walk `ActionTree`** and draw one line for each node. `child.Action.Type` says which control to draw.
+3. **On a click**, call `ToggleAccess` or `SetAccessValue`.
+4. **On save**, send the JSON to your server. There, [save only what the person can give](give-access.md).
+
+| `Action.Type` | The control |
+|---|---|
+| `Read` | One tick box |
+| `ReadWrite` | Two tick boxes |
+| `ReadWriteDelete` | Three tick boxes |
+| `Boolean` | A switch |
+| `Text` | A text or number field |
+| no action | A group: a header that opens and closes |
+
+This function prints the tree. A screen does the same with controls:
+
+```csharp {from="CoreExamples.cs:walk"}
+```
+
+## Show names for rows
+
+A [dynamic action](../concepts/rows.md) has no rows of its own. Give them names before you make the context:
+
+```csharp {from="CoreExamples.cs:expand"}
+```
+
+`addSelf` and `addEmptyOrNull` add the lines for [the user's own row](../concepts/rows.md#my-own-row) and for [records without a row](../concepts/rows.md#records-without-a-row).
+
+> [!WARNING] Expand changes a shared object
+> An action is a static field, so the names are the same for everybody in the process. In a web app with many customers on one server, one customer could see the names of another. Call `Expand` only where one user runs the app, such as Blazor WebAssembly, or keep the names in your own list.
+
+The checks do not need `Expand`. It is only for the names on a screen.

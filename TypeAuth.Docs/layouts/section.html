@@ -1,0 +1,9 @@
+{{ define "main" }}
+<div class="page">
+  {{ partial "menu.html" . }}
+  <main class="text" id="main">
+    <h1>{{ .Title }}</h1>
+    <ul class="cards">{{ range .RegularPages.ByWeight }}<li><a href="{{ .RelPermalink }}"><b>{{ .LinkTitle }}</b>{{ .Description }}</a></li>{{ end }}</ul>
+  </main>
+</div>
+{{ end }}

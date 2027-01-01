@@ -1,0 +1,15 @@
+{{- /* One region of a tested file, without its indentation. "CoreExamples.cs:roles" is the region "roles" of that file. */ -}}
+{{- $file := index (split .from ":") 0 -}}
+{{- $name := index (split .from ":") 1 -}}
+{{- $code := "" -}}
+{{- with resources.Get (printf "examples/%s" $file) -}}
+  {{- with findRESubmatch (printf `(?s)#region %s\n(.*?)\n[^\n]*#endregion` $name) (replace .Content "\r\n" "\n") 1 -}}
+    {{- $code = index (index . 0) 1 -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $code -}}{{- errorf "%s: the example %q does not exist" .page.File.Path .from -}}{{- end -}}
+{{- $indent := 99 -}}
+{{- range split $code "\n" -}}
+  {{- if trim . " " -}}{{- $indent = math.Min $indent (len (index (findRE `^ *` . 1) 0)) -}}{{- end -}}
+{{- end -}}
+{{- return replaceRE (printf `(?m)^ {%d}` (int $indent)) "" $code -}}

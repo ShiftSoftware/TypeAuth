@@ -1,0 +1,26 @@
+{{- $title := cond .IsHome "TypeAuth: permissions your compiler can check" (printf "%s - TypeAuth" .Title) -}}
+{{- $description := or .Description (printf "%s: the pages about this part of TypeAuth." .Title) -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $description }}">
+{{- if eq .Kind "404" }}
+<meta name="robots" content="noindex">
+{{- else }}
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TypeAuth">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $description }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ absURL "assets/images/social.png" }}">
+<meta name="twitter:card" content="summary_large_image">
+{{- end }}
+<meta name="theme-color" content="#f5f5f3">
+<link rel="icon" href="{{ relURL "assets/images/favicon.svg" }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ relURL "assets/images/icon.png" }}">
+<link rel="preload" href="{{ relURL "assets/fonts/manrope.woff2" }}" as="font" type="font/woff2" crossorigin>
+<script>try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+<link rel="stylesheet" href="{{ relURL "assets/css/site.css" }}">
+<noscript><style>[role="tabpanel"][hidden] { display: block; } [role="tablist"], [data-search], .code__copy { display: none; }</style></noscript>
+<script type="module" src="{{ relURL "assets/js/site.js" }}"></script>
