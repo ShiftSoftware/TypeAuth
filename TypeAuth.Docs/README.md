@@ -1,19 +1,31 @@
 # TypeAuth.Docs
 
-The source of the TypeAuth docs site: [MkDocs](https://www.mkdocs.org) with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/).
+The docs site of TypeAuth, https://typeauth.shift.software. The pages are Markdown, and [Hugo](https://gohugo.io) puts them in the layout. There is no theme and there are no packages: the layout, the styles and the scripts are in this folder.
 
-## Run it
+## Change it
 
 ```sh
-pip install -r requirements.txt
-mkdocs serve
+winget install Hugo.Hugo.Extended
+hugo server          # http://localhost:1313, and it follows every change
+node check.mjs       # builds, and stops on a broken link or a missing part
 ```
 
-`mkdocs build --strict` stops on a broken link or a missing code part.
+| Folder | What is in it |
+|---|---|
+| `content/` | The pages. The menu follows the folders, and the `weight` of each page. |
+| `layouts/` | The frame of every page, the landing page (`home.html`), and how Markdown becomes HTML (`_markup/`) |
+| `static/assets/` | Styles, scripts, fonts, pictures, and the exported action trees for the demos |
+
+Link to a page with the path of its file: `[rows](../concepts/rows.md#which-rows)`. Hugo stops when the file does not exist.
 
 ## The code on the pages is tested
 
-The pages do not have their own copy of the examples. They show parts of these files, between the marks `--8<-- [start:name]` and `--8<-- [end:name]`:
+The pages do not have their own copy of the long examples. They show a `#region` of a test file:
+
+````md
+```csharp {from="CoreExamples.cs:roles"}
+```
+````
 
 | File | Runs with |
 |---|---|
@@ -22,21 +34,35 @@ The pages do not have their own copy of the examples. They show parts of these f
 
 To change an example, change it there. The asserts next to it check what the page says about it.
 
-After a change in `ShopActions.cs`, export it again for the demos and the JavaScript tests. Run this from the root of the repository:
+## Examples that answer
+
+A `live` block shows access trees that the reader can change, and asks the real TypeAuth JS:
+
+````md
+```live
+# Cashier
+{ "ShopActions": { "Invoices": ["r"] } }
+? CanWrite(ShopActions.Invoices)
+```
+````
+
+After a change in `ShopActions.cs`, export it again for these blocks, the demos and the JavaScript tests. Run this from the root of the repository:
 
 ```sh
-dotnet run --project TypeAuth.ActionTreeExport -- --source TypeAuth.AspNetCore.Tests/Docs/ShopActions.cs --out TypeAuth.Docs/docs/assets/demo
+dotnet run --project TypeAuth.ActionTreeExport -- --source TypeAuth.AspNetCore.Tests/Docs/ShopActions.cs --out TypeAuth.Docs/static/assets/demo
 ```
 
-The demos load TypeAuth JS from jsDelivr, with its version in `docs/assets/js/typeauth.js`. Raise it after a release of TypeAuth JS.
-
-## Folders
-
-| Folder | What is in it |
-|---|---|
-| `docs/` | The pages, pictures, fonts, styles and scripts |
-| `overrides/` | The landing page (`home.html`) and changes to the theme |
+TypeAuth JS comes from jsDelivr, with its version in `static/assets/js/typeauth.js`. Raise it after a release of TypeAuth JS.
 
 ## Publish it
 
-`.github/workflows/docs.yml` builds the site and puts it on GitHub Pages when a tag `release-docs-*` is pushed. The address is in `docs/CNAME`.
+Merge to `master`. Cloudflare then builds this folder and publishes it. A pull request gets its own preview link.
+
+The settings are in `wrangler.jsonc`. In Cloudflare, the Worker `typeauth-docs` is connected to this repository with:
+
+| Setting | Value |
+|---|---|
+| Root directory | `TypeAuth.Docs` |
+| Production branch | `master` |
+| Build variable | `HUGO_VERSION` = `0.172.1` |
+| Build watch paths | `TypeAuth.Docs/*`, `TypeAuth.AspNetCore.Tests/Docs/*`, `clients/javascript/test/unit/docs.test.js` |

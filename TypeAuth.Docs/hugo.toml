@@ -1,0 +1,47 @@
+# The docs site of TypeAuth. Hugo joins the pages in content/ with the layouts. Nothing else to install.
+baseURL = "https://typeauth.shift.software/"
+locale = "en"
+title = "TypeAuth"
+disableKinds = ["taxonomy", "term", "rss"]
+disableHugoGeneratorInject = true
+enableRobotsTXT = true
+
+[params]
+repo = "https://github.com/ShiftSoftware/TypeAuth"
+youtube = "https://youtu.be/-rbmpdyAP2U"
+npm = "https://www.npmjs.com/package/@shift-software/typeauth-js"
+
+# search.json has the text of every page, for the search box.
+[outputFormats.search]
+mediaType = "application/json"
+baseName = "search"
+isPlainText = true
+
+[outputs]
+home = ["html", "search"]
+
+[markup.goldmark.renderer]
+unsafe = true
+[markup.goldmark.parser.attribute]
+block = true
+[markup.goldmark.extensions.typographer]
+disable = true
+[markup.highlight]
+noClasses = false
+[markup.tableOfContents]
+startLevel = 2
+endLevel = 3
+
+# The code on the pages comes from these tests. See README.md.
+[[module.mounts]]
+source = "assets"
+target = "assets"
+[[module.mounts]]
+source = "../TypeAuth.AspNetCore.Tests/Docs"
+target = "assets/examples"
+[[module.mounts]]
+source = "../clients/javascript/test/unit/docs.test.js"
+target = "assets/examples/docs.test.js"
+
+[module.hugoVersion]
+min = "0.158.0"

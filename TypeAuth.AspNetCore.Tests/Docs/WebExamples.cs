@@ -31,7 +31,7 @@ public class WebExamples
 
     public sealed record Role(string Name, string AccessTree);
 
-    // --8<-- [start:token]
+    #region token
     static string CreateToken(string userId, IEnumerable<Role> roles, SigningCredentials credentials)
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId) };
@@ -47,7 +47,7 @@ public class WebExamples
             SigningCredentials = credentials,
         });
     }
-    // --8<-- [end:token]
+    #endregion
 
     private static async Task<WebApplication> StartAsync(Action<WebApplication>? map = null)
     {
@@ -55,7 +55,7 @@ public class WebExamples
         builder.WebHost.UseTestServer();
         builder.Services.AddControllers().AddApplicationPart(typeof(InvoicesController).Assembly);
 
-        // --8<-- [start:setup]
+        #region setup
         builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();
@@ -64,7 +64,7 @@ public class WebExamples
         builder.Services.AddTypeAuth(options => options
             .AddActionTree<ShopActions>()
             .AddActionTree<ShopData>());
-        // --8<-- [end:setup]
+        #endregion
 
         builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.TokenValidationParameters = new()
         {
@@ -75,10 +75,10 @@ public class WebExamples
 
         var app = builder.Build();
 
-        // --8<-- [start:pipeline]
+        #region pipeline
         app.UseAuthentication();
         app.UseAuthorization();
-        // --8<-- [end:pipeline]
+        #endregion
 
         app.MapControllers();
         MapEndpoints(app);
@@ -89,7 +89,7 @@ public class WebExamples
         return app;
     }
 
-    // --8<-- [start:minimal]
+    #region minimal
     static void MapEndpoints(WebApplication app)
     {
         // Read for the whole group.
@@ -105,7 +105,7 @@ public class WebExamples
         app.MapGet("/cost-prices", () => new[] { 12.5m })
             .RequireTypeAuth(ShopActions.SeeCostPrice, Access.Maximum);
     }
-    // --8<-- [end:minimal]
+    #endregion
 
     private static async Task<HttpStatusCode> SendAsync(WebApplication app, HttpMethod method, string url, string[]? accessTrees, object? body = null)
     {
@@ -178,11 +178,11 @@ public class WebExamples
         await using var app = await StartAsync(app =>
         {
             app.MapPost("/filter-only", (Order order) => Results.Ok()).RequireTypeAuthWrite(ShopActions.Invoices);
-            // --8<-- [start:require-authorization]
+            #region require-authorization
             app.MapPost("/orders", (Order order) => Results.Ok())
                 .RequireAuthorization()                        // 401 before the body is read
                 .RequireTypeAuthWrite(ShopActions.Invoices);   // 403
-            // --8<-- [end:require-authorization]
+            #endregion
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, await SendAsync(app, HttpMethod.Post, "/filter-only", null, "not JSON"));
@@ -220,7 +220,7 @@ public class BothController : ControllerBase
     public ActionResult Get() => NoContent();
 }
 
-// --8<-- [start:controller]
+#region controller
 [ApiController]
 [Route("api/invoices")]
 public class InvoicesController : ControllerBase
@@ -238,7 +238,7 @@ public class InvoicesController : ControllerBase
     [TypeAuth<ShopActions.Stock>(nameof(ShopActions.Stock.Counts), Access.Write)]
     public ActionResult SaveCounts() => NoContent();
 }
-// --8<-- [end:controller]
+#endregion
 
 public sealed record Order(int Id, long? WarehouseId, decimal Discount);
 
@@ -247,7 +247,7 @@ public static class Db
     public static IQueryable<Order> Orders { get; } = new List<Order> { new(1, 1, 0), new(2, 2, 0), new(3, 3, 0) }.AsQueryable();
 }
 
-// --8<-- [start:inject]
+#region inject
 [ApiController]
 [Route("api/orders")]
 [Authorize]
@@ -274,4 +274,4 @@ public class OrdersController(ITypeAuthService typeAuth) : ControllerBase
         return NoContent();
     }
 }
-// --8<-- [end:inject]
+#endregion

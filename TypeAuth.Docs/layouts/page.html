@@ -1,0 +1,21 @@
+{{ define "main" }}
+<div class="page{{ if .Params.wide }} page--wide{{ end }}">
+  {{ partial "menu.html" . }}
+  <main class="text" id="main">
+    {{- if not .Params.wide }}<p class="crumb">{{ .CurrentSection.Title }}</p>{{ end }}
+    <h1>{{ .Title }}</h1>
+    {{ .Content }}
+    {{- /* The page before and the page after, in the order of the menu. */ -}}
+    {{- $pages := slice }}{{ range site.Sections.ByWeight }}{{ $pages = $pages | append .RegularPages.ByWeight }}{{ end }}
+    {{- range $i, $page := $pages }}{{ if eq $page $ }}
+    <nav class="next" aria-label="The page before and the page after">
+      {{- if gt $i 0 }}{{ with index $pages (sub $i 1) }}<a href="{{ .RelPermalink }}"><small>Before</small>{{ .LinkTitle }}</a>{{ end }}{{ end }}
+      {{- with index $pages (add $i 1) }}<a class="next__after" href="{{ .RelPermalink }}"><small>Next</small>{{ .LinkTitle }}</a>{{ end }}
+    </nav>{{ end }}{{ end }}
+    <p class="edit"><a href="{{ site.Params.repo }}/edit/master/TypeAuth.Docs/content/{{ path.Join .File.Path }}">Edit this page on GitHub</a></p>
+  </main>
+  {{- if and (not .Params.wide) (gt (len .Fragments.Headings) 0) }}
+  <aside class="toc" aria-label="On this page"><p>On this page</p>{{ .TableOfContents }}</aside>
+  {{- end }}
+</div>
+{{ end }}

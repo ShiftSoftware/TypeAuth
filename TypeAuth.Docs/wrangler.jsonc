@@ -1,0 +1,18 @@
+// The docs site on Cloudflare. Cloudflare runs the build command and serves public/. See README.md, "Publish it".
+{
+  "name": "typeauth-docs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "routes": [
+    { "pattern": "typeauth.shift.software", "custom_domain": true }
+  ],
+  "build": {
+    "command": "hugo --cleanDestinationDir --panicOnWarning"
+  },
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

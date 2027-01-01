@@ -1,0 +1,18 @@
+{{- /* One item for each part of a page: its address, the page, the heading and the text. */ -}}
+{{- $items := slice -}}
+{{- range where site.RegularPages "Kind" "page" -}}
+  {{- $page := . -}}
+  {{- range $i, $part := split (replaceRE `<h[23] id="` "<!--part-->" .Content) "<!--part-->" -}}
+    {{- $id := "" -}}{{- $name := "" -}}{{- $text := $part -}}
+    {{- if $i -}}
+      {{- $id = index (split $part `"`) 0 -}}
+      {{- $name = index (findRESubmatch `(?s)>(.*?)<a class="anchor"` $part 1) 0 1 -}}
+      {{- $text = replaceRE `(?s)^.*?</h[23]>` "" $part 1 -}}
+    {{- else -}}
+      {{- $text = printf "%s %s" $page.Description $part -}}
+    {{- end -}}
+    {{- $text = replaceRE `<button[^>]*>[^<]*</button>` " " $text | replaceRE `(?s)<(style|script)[^>]*>.*?</(style|script)>` " " | replaceRE `</?(p|li|td|th|tr|div|pre|br)[^>]*>` " " | plainify | htmlUnescape | replaceRE `\s+` " " -}}
+    {{- $items = $items | append (dict "url" (printf "%s%s" $page.RelPermalink (cond (eq $id "") "" (printf "#%s" $id))) "page" $page.Title "part" ($name | plainify | htmlUnescape) "text" (trim $text " ")) -}}
+  {{- end -}}
+{{- end -}}
+{{- $items | jsonify -}}

@@ -1,0 +1,4 @@
+{{- $path := strings.TrimPrefix "../" .Destination -}}
+{{- $size := images.Config (printf "static/%s" $path) -}}
+<img class="shot" src="{{ relURL $path }}" alt="{{ .PlainText }}" width="{{ $size.Width }}" height="{{ $size.Height }}" loading="lazy">
+{{- /**/ -}}

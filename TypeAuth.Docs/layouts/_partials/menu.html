@@ -1,0 +1,8 @@
+<nav class="menu" id="menu" aria-label="Pages">
+  {{- range site.Sections.ByWeight }}
+  <p>{{ .Title }}</p>
+  <ul>{{ range .RegularPages.ByWeight }}<li><a href="{{ .RelPermalink }}"{{ if eq . $ }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>{{ end }}</ul>
+  {{- end }}
+  <p>More</p>
+  <ul>{{ range where site.RegularPages "Params.wide" true }}<li><a href="{{ .RelPermalink }}"{{ if eq . $ }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>{{ end }}<li><a href="{{ site.Home.RelPermalink }}#video">Video</a></li></ul>
+</nav>

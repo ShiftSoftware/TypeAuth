@@ -1,0 +1,7 @@
+{{- /* ```csharp {from="CoreExamples.cs:roles"} shows code from the tests. Text in the block itself comes before it. */ -}}
+{{- $code := trim .Inner "\n" -}}
+{{- with .Attributes.from -}}
+  {{- $example := partial "example.html" (dict "from" . "page" $.Page) -}}
+  {{- $code = cond (eq $code "") $example (printf "%s\n\n%s" $code $example) -}}
+{{- end -}}
+{{- partial "code.html" (dict "code" $code "language" .Type "title" .Attributes.title) -}}
