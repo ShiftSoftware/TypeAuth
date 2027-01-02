@@ -69,7 +69,7 @@ The settings are in `wrangler.jsonc`. In Cloudflare, the Worker `typeauth-docs` 
 | Build variable | `HUGO_VERSION` = `0.172.1` |
 | Build watch paths | `TypeAuth.Docs/*`, `TypeAuth.AspNetCore.Tests/Docs/*`, `clients/javascript/test/unit/docs.test.js` |
 
-The address needs a free name: delete an older DNS record of `typeauth` before the first publish.
+Cloudflare makes the DNS record of `typeauth.shift.software` itself. The `*` record of `shift.software` is for other addresses, so leave it as it is.
 
 ## Pictures
 
