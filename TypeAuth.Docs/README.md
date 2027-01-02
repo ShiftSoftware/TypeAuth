@@ -58,11 +58,11 @@ TypeAuth JS comes from jsDelivr, with its version in `static/assets/js/typeauth.
 
 Merge to `master`. Cloudflare then builds this folder and publishes it. A pull request gets its own preview link.
 
-The settings are in `wrangler.jsonc`. In Cloudflare, the Worker `typeauth-docs` is connected to this repository with:
+The settings are in `wrangler.jsonc`. In Cloudflare, the Worker `typeauth` is connected to this repository with:
 
 | Setting | Value |
 |---|---|
-| Worker name | `typeauth-docs`, the same as in `wrangler.jsonc` |
+| Worker name | `typeauth`, the same as in `wrangler.jsonc` |
 | Root directory | `TypeAuth.Docs` |
 | Build command | Empty. `wrangler.jsonc` has the command, and the deploy command runs it |
 | Production branch | `master` |

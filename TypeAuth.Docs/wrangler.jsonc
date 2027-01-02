@@ -1,6 +1,6 @@
 // The docs site on Cloudflare. Cloudflare runs the build command and serves public/. See README.md, "Publish it".
 {
-  "name": "typeauth-docs",
+  "name": "typeauth",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
